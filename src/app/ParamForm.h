@@ -27,8 +27,10 @@ signals:
 private:
     struct Row {
         const ParamDesc *desc = nullptr;
+        QFormLayout *form = nullptr;
         QWidget *label = nullptr;
         QWidget *editor = nullptr;
+        bool shown = true;
         std::function<void(const ParamValues &)> load;
     };
     void refreshVisibility();

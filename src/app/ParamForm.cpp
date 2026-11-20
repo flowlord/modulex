@@ -9,6 +9,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QVBoxLayout>
@@ -48,9 +49,12 @@ ParamForm::ParamForm(const QStringList &groups, QWidget *parent) : QWidget(paren
         }
         Row row;
         row.desc = &d;
+        row.form = form;
         auto *label = new QLabel(d.label + (d.unit.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(d.unit)), box);
         label->setToolTip(d.help);
-        label->setWordWrap(true);
+        // Pas de retour à la ligne : QFormLayout gère mal la hauteur selon la
+        // largeur des lignes masquées puis réaffichées (lignes écrasées).
+        label->setWordWrap(false);
         row.label = label;
         row.editor = makeEditor(d, row);
         row.editor->setToolTip(d.help);
@@ -178,11 +182,31 @@ void ParamForm::setValues(const ParamValues &values)
 
 void ParamForm::refreshVisibility()
 {
+    QSet<QFormLayout *> touched;
     for (Row &r : m_rows) {
         const bool v = m_values.visible(*r.desc);
-        r.label->setVisible(v);
-        r.editor->setVisible(v);
+        if (v == r.shown)
+            continue;
+        // Ligne entière masquée (libellé, champ et espacement).
+        r.form->setRowVisible(r.editor, v);
+        r.shown = v;
+        touched.insert(r.form);
     }
+    if (touched.isEmpty())
+        return;
+    // Les libellés à retour à la ligne rendent la hauteur dépendante de la
+    // largeur : le cache de chaque formulaire touché doit être vidé, sinon la
+    // zone défilante garde l'ancienne hauteur et écrase les lignes réaffichées.
+    for (QFormLayout *f : std::as_const(touched)) {
+        f->invalidate();
+        if (QWidget *box = f->parentWidget())
+            box->updateGeometry();
+    }
+    if (layout()) {
+        layout()->invalidate();
+        layout()->activate();
+    }
+    updateGeometry();
 }
 
 } // namespace ligt

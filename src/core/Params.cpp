@@ -61,7 +61,7 @@ std::vector<ParamDesc> buildSchema()
     colour("seed", "Accent imposé", "#1e47e1", "use_seed=1");
     real("vividness", "Vivacité de l'accent", 0, 100, 1, 80, "%", "use_seed=0");
     choice("level", "Niveau de lisibilité", {C("aa", "WCAG AA (4,5:1)"), C("aaa", "WCAG AAA (7:1)")}, 0);
-    flag("guarantee", "Garantir la lisibilité des couleurs épinglées", true, "",
+    flag("guarantee", "Garantir la lisibilité", true, "",
          "Corrige au minimum la clarté d'une couleur choisie à la main si elle devient illisible.");
     choice("scrim_mode", "Voile de lisibilité", {C("auto", "Automatique"), C("off", "Désactivé"), C("manual", "Manuel")}, 0,
            "", "Assombrit (ou éclaircit) doucement le fond sous le XMB quand le texte seul ne suffit pas.");
@@ -76,7 +76,7 @@ std::vector<ParamDesc> buildSchema()
     real("margin", "Marge autour de la plaque", 2, 20, 0.5, 7.5, "%", "", "Place pour l'ombre et l'éclat.");
     real("bevel", "Largeur du biseau", 2, 45, 1, 16, "%");
     real("glyph_scale", "Taille du pictogramme", 30, 80, 1, 54, "%");
-    real("glyph_offset", "Décalage vertical du pictogramme", -10, 10, 0.5, 0, "%");
+    real("glyph_offset", "Décalage du pictogramme", -10, 10, 0.5, 0, "%");
 
     group = u("Matière");
     choice("material", "Effet",
@@ -199,11 +199,11 @@ std::vector<ParamDesc> buildSchema()
     choice("export_icon_large", "Taille des icônes de catégorie", {C("256", "256 px"), C("512", "512 px"), C("1024", "1024 px")}, 1);
     choice("export_icon_small", "Taille des petites icônes", {C("128", "128 px"), C("256", "256 px"), C("512", "512 px")}, 1);
     flag("set_explorer", "Icône eXplorer", true);
-    flag("set_agent", "Icône Agent statique (remplace l'icône animée)", false, "",
+    flag("set_agent", "Icône Agent statique", false, "",
          "OSAI affiche par défaut l'icône animée native Thinking orbs : la remplacer reste un choix explicite.");
-    flag("set_interface", "Icônes d'interface (crédits, infos, veille…)", true);
+    flag("set_interface", "Icônes d'interface", true, "", "Crédits, informations, déconnexion, Wi-Fi, veille, redémarrer, verrouiller, dossier vide, inconnue.");
     flag("set_submenus", "Sous-menus Paramètres SM1–SM28", true);
-    flag("include_recipe", "Inclure le projet LIGT (ligt/recipe.json)", true, "",
+    flag("include_recipe", "Joindre le projet LIGT", true, "",
          "Permet de rouvrir et modifier le Them dans LIGT ; OSAI ignore ce fichier.");
     choice("preview_scene", "Aperçu de la galerie",
            {C("settings", "Bureau — Paramètres"), C("power", "Bureau — Alimentation"), C("user", "Bureau — Utilisateur"),

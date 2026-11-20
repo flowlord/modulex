@@ -145,6 +145,7 @@ void MainWindow::buildUi()
     setCentralWidget(m_preview);
 
     auto *tabs = new QTabWidget;
+    m_tabs = tabs;
     tabs->setDocumentMode(true);
 
     // --- Them : identité et fond ---
@@ -468,7 +469,18 @@ void MainWindow::onPreview(PreviewOutcomePtr outcome)
         const QString path = m_smokeCapture;
         m_smokeCapture.clear();
         QTimer::singleShot(200, this, [this, path]() {
-            const bool ok = grab().save(path);
+            // Capture principale, puis une capture par onglet de réglages.
+            bool ok = grab().save(path);
+            const QFileInfo fi(path);
+            for (int i = 1; i < m_tabs->count(); ++i) {
+                m_tabs->setCurrentIndex(i);
+                // Mise en page de l'onglet affiché avant la capture.
+                for (int pass = 0; pass < 3; ++pass) {
+                    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+                    QApplication::processEvents();
+                }
+                ok = grab().save(fi.dir().filePath(QStringLiteral("%1-%2.%3").arg(fi.completeBaseName()).arg(i).arg(fi.suffix()))) && ok;
+            }
             m_dirty = false;
             QApplication::exit(ok && !m_preview->image().isNull() ? 0 : 3);
         });

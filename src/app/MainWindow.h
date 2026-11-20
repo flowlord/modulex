@@ -81,6 +81,7 @@ private:
     QMenu *m_recentMenu = nullptr;
     QProgressDialog *m_progress = nullptr;
     QPlainTextEdit *m_exportLog = nullptr;
+    QTabWidget *m_tabs = nullptr;
     QString m_smokeCapture;
 };
 
