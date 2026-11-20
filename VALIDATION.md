@@ -102,6 +102,15 @@ Exécution n° 4 (`3613375`) : https://github.com/flowlord/modulex/actions/runs/
   comparée à celle lue directement dans le fichier par `QRawFont`), sans gras
   synthétique ; à défaut de Medium, le DemiBold retombe proprement sur Bold.
 
+Exécution n° 5 (`ade45c0`) : https://github.com/flowlord/modulex/actions/runs/44736822815
+
+- Toutes les étapes réussissent.
+- **Sous DirectWrite (plateforme Windows native), `ligt-cli info` :
+  `Regular / Medium / Bold`** : le DemiBold d’OSAI est servi par Ubuntu-M,
+  vérifié sur le fichier ; même résultat pour le `ligt-cli.exe` du paquet
+  autonome. `tst_core` (FreeType, hors écran) vérifie les mêmes faces.
+- Them d’exemple conforme construit en 4,66 s (WARP).
+
 ## Préparé mais non exécuté ici
 
 - Exécution sur une **carte graphique réelle** (seul WARP, le rasteriseur
@@ -112,6 +121,6 @@ Exécution n° 4 (`3613375`) : https://github.com/flowlord/modulex/actions/runs/
   (l’acceptation a été vérifiée par le code du `ThemeManager`, pas par l’écran).
 - Police : Ubuntu 0.83 (fichiers d’origine du paquet `fonts-ubuntu`
   0.83-6ubuntu1, signature de l’archive Ubuntu et SHA-256 vérifiés) est
-  intégrée et enregistrée au démarrage ; vérifiée ici (fontconfig) et par la CI
-  Windows (`ligt-cli info` doit annoncer Ubuntu). Le rendu DirectWrite d’un
-  aperçu n’a pas été comparé visuellement à celui d’une session OSAI.
+  intégrée ; ses faces sont vérifiées sous fontconfig, FreeType et DirectWrite.
+  Un aperçu n’a pas été comparé visuellement à une capture d’une vraie session
+  OSAI (dont la version installée de la police Ubuntu n’est pas connue).
