@@ -8,7 +8,8 @@ hors Windows (`LIGT_DEV_ALLOW_NON_WINDOWS`, rendu CPU de référence), 4 cœurs.
 - Construction complète (cœur, CLI, application, tests) en Debug et Release :
   aucun avertissement avec `-Wall -Wextra -Wpedantic`.
 - `tst_core` : 17 cas réussis — police d’OSAI intégrée (Ubuntu enregistrée,
-  Regular < Medium < Bold réellement distincts), sRGB, OKLab et gamut, contraste WCAG (#777 sur
+  faces vérifiées Regular / Medium / Bold, chasses croissantes), sRGB, OKLab
+  et gamut, contraste WCAG (#777 sur
   blanc = 4,48:1), format Qt `#AARRGGBB`, règle `readablePlate` de Theme.qml,
   solveur sur fonds sombre, clair, rayé (voile automatique obligatoire) et
   coloré (accent opposé à plus de 150°), niveau AAA, couleurs épinglées
@@ -80,6 +81,26 @@ Exécution n° 3 (`fc8b385`) : https://github.com/flowlord/modulex/actions/runs/
   polices dans `<Qt>/lib/fonts` (vide) et l’aperçu n’avait pas de police. La
   police d’OSAI est désormais intégrée (voir plus bas) et la CI lance
   l’application et `ligt-cli` sur la plateforme Windows native.
+
+Exécution n° 4 (`3613375`) : https://github.com/flowlord/modulex/actions/runs/44735091935
+
+- Toutes les étapes réussissent : construction, tests, parité Direct3D 11,
+  **application lancée sur la plateforme Windows native** (test de fumée),
+  Them d’exemple conforme construit en 3,83 s (WARP).
+- Paquet allégé (ni compilateur DXC, ni Qt6Network et ses plugins réseau,
+  TLS et tactile) : 30 fichiers, 52,9 Mo, archive de 37,0 Mo.
+- **Paquet autonome** : le `ligt-cli.exe` du paquet, Qt de la CI retiré du
+  `PATH`, construit un Them conforme (`givre-clair`).
+- Quota d’artefacts toujours atteint : l’envoi échoue sans invalider la
+  construction.
+- Constat sous DirectWrite : `Regular / Bold / Bold`. Ubuntu-M.ttf porte les
+  noms hérités « Ubuntu Light / Bold » (couplage de styles GDI) en plus des
+  noms typographiques « Ubuntu / Medium » ; DirectWrite range la face sous
+  « Bold », où elle se confond avec Ubuntu-B.ttf, et le DemiBold d’OSAI était
+  dessiné en Bold. Corrigé : chaque graisse est désormais servie par une
+  configuration de police **vérifiée sur le fichier** (chasse des glyphes
+  comparée à celle lue directement dans le fichier par `QRawFont`), sans gras
+  synthétique ; à défaut de Medium, le DemiBold retombe proprement sur Bold.
 
 ## Préparé mais non exécuté ici
 

@@ -5,7 +5,9 @@
 #include "Xmb.h"
 
 #include <QDate>
+#include <QFile>
 #include <QFontDatabase>
+#include <QFontInfo>
 #include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QLinearGradient>
@@ -13,6 +15,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadialGradient>
+#include <QRawFont>
 #include <QTextLayout>
 #include <algorithm>
 #include <cmath>
@@ -38,6 +41,136 @@ struct Row {
     bool dimmed = false;
 };
 
+// --- Police d'OSAI intégrée (Ubuntu 0.83 : Regular, Medium, Bold) -----------
+//
+// Ubuntu-M.ttf porte deux jeux de noms : typographique « Ubuntu / Medium » et
+// hérité « Ubuntu Light / Bold » (couplage de styles GDI). FreeType et
+// fontconfig retiennent le premier ; DirectWrite (Windows) range la face sous
+// « Bold », où elle se confond avec Ubuntu-B.ttf. La configuration de QFont de
+// chaque graisse est donc choisie parmi des candidates et VÉRIFIÉE : la chasse
+// de ses glyphes doit être celle du fichier attendu, mesurée directement dans
+// le fichier (QRawFont). Aucune graisse n'est jamais synthétisée.
+
+enum EmbeddedFace { FaceRegular, FaceMedium, FaceBold, FaceCount };
+
+struct FaceConfig {
+    QString family, styleName;
+    int weight = QFont::Normal;
+};
+
+struct EmbeddedFaces {
+    bool found[FaceCount] = {false, false, false};
+    FaceConfig face[FaceCount];
+};
+
+// Écrit une seule fois par installPreviewFonts() (thread principal, avant tout
+// rendu), lu ensuite par les threads de rendu.
+EmbeddedFaces &embeddedFaces()
+{
+    static EmbeddedFaces e;
+    return e;
+}
+
+constexpr double kProbePx = 48.0;
+const QString &probeText()
+{
+    static const QString s = QStringLiteral("Paramètres Musique Vidéo Réseau Notifications Them");
+    return s;
+}
+
+// Chasse sans crénage ni hinting : somme des avances de chaque caractère.
+double designAdvance(const QFont &font)
+{
+    QFont f(font);
+    f.setPixelSize(int(kProbePx));
+    f.setHintingPreference(QFont::PreferNoHinting);
+    const QFontMetricsF fm(f);
+    double sum = 0;
+    for (const QChar ch : probeText())
+        sum += fm.horizontalAdvance(ch);
+    return sum;
+}
+
+double fileAdvance(const QByteArray &data)
+{
+    const QRawFont raw(data, kProbePx, QFont::PreferNoHinting);
+    if (!raw.isValid())
+        return -1;
+    double sum = 0;
+    for (const QPointF &a : raw.advancesForGlyphIndexes(raw.glyphIndexesForString(probeText())))
+        sum += a.x();
+    return sum;
+}
+
+// Fichier intégré dessiné par une configuration, ou -1.
+int identifyFace(const QFont &font, const double (&ref)[FaceCount])
+{
+    const double a = designAdvance(font);
+    int best = -1;
+    double bestDist = 1e9, gap = 1e9;
+    for (int i = 0; i < FaceCount; ++i) {
+        if (ref[i] <= 0)
+            continue;
+        for (int j = i + 1; j < FaceCount; ++j)
+            if (ref[j] > 0)
+                gap = std::min(gap, std::abs(ref[i] - ref[j]));
+        const double d = std::abs(a - ref[i]);
+        if (d < bestDist) {
+            bestDist = d;
+            best = i;
+        }
+    }
+    return bestDist < 0.3 * gap ? best : -1;
+}
+
+void resolveEmbeddedFaces(const QByteArray (&data)[FaceCount], const int (&ids)[FaceCount])
+{
+    static const char *const kStyle[FaceCount] = {"Regular", "Medium", "Bold"};
+    static const int kWeight[FaceCount] = {QFont::Normal, QFont::Medium, QFont::Bold};
+    double ref[FaceCount];
+    for (int i = 0; i < FaceCount; ++i)
+        ref[i] = ids[i] >= 0 ? fileAdvance(data[i]) : -1;
+
+    // Familles enregistrées par les fichiers intégrés : une police de repli du
+    // système n'est jamais retenue, même à chasse voisine.
+    QStringList embeddedFamilies;
+    for (const int id : ids)
+        if (id >= 0)
+            embeddedFamilies += QFontDatabase::applicationFontFamilies(id);
+
+    EmbeddedFaces &e = embeddedFaces();
+    for (int i = 0; i < FaceCount; ++i) {
+        if (ids[i] < 0 || ref[i] <= 0)
+            continue;
+        QList<FaceConfig> candidates;
+        candidates.append({QStringLiteral("Ubuntu"), QString(), kWeight[i]});
+        candidates.append({QStringLiteral("Ubuntu"), QLatin1String(kStyle[i]), kWeight[i]});
+        for (const QString &family : QFontDatabase::applicationFontFamilies(ids[i]))
+            for (const QString &style : QFontDatabase::styles(family))
+                candidates.append({family, style, kWeight[i]}); // poids < 600 pour Medium : jamais de gras synthétique
+        for (const FaceConfig &c : std::as_const(candidates)) {
+            QFont f(c.family);
+            if (!c.styleName.isEmpty())
+                f.setStyleName(c.styleName);
+            f.setWeight(QFont::Weight(c.weight));
+            if (embeddedFamilies.contains(QFontInfo(f).family()) && identifyFace(f, ref) == i) {
+                e.face[i] = c;
+                e.found[i] = true;
+                break;
+            }
+        }
+    }
+}
+
+// Face intégrée servant une graisse du QML d'OSAI : DemiBold → Medium (comme Qt
+// avec fontconfig sous OSAI), Bold si Medium est indisponible.
+int faceForWeight(int weight)
+{
+    const EmbeddedFaces &e = embeddedFaces();
+    int idx = weight < 450 ? FaceRegular : (weight < 650 && e.found[FaceMedium] ? FaceMedium : (weight >= 600 ? FaceBold : FaceRegular));
+    return e.found[idx] ? idx : -1;
+}
+
 struct Ctx {
     QPainter &p;
     const PreviewInput &in;
@@ -46,14 +179,7 @@ struct Ctx {
     QString family;
     bool light;
 
-    QFont font(double px, int weight = QFont::Normal) const
-    {
-        QFont f(family);
-        f.setPixelSize(int(std::lround(px)));
-        f.setWeight(QFont::Weight(weight));
-        f.setHintingPreference(QFont::PreferNoHinting);
-        return f;
-    }
+    QFont font(double px, int weight = QFont::Normal) const { return previewFont(family, px, weight); }
 
     // Texte, avec le style « Raised » du thème sombre (copie décalée d'un pixel
     // vers le bas à la couleur du voile, comme Qt Quick Text.Raised).
@@ -566,13 +692,55 @@ int installPreviewFonts()
     if (!qGuiApp)
         return 0; // QFontDatabase exige une QGuiApplication
     static const int count = [] {
+        // Ordre R, M, B : sous DirectWrite, Ubuntu-B remplace Ubuntu-M dans le
+        // style « Bold » qu'ils partagent ; Bold reste donc dessiné par Ubuntu-B.
+        static const char *const kFiles[FaceCount] = {"Ubuntu-R.ttf", "Ubuntu-M.ttf", "Ubuntu-B.ttf"};
+        QByteArray data[FaceCount];
+        int ids[FaceCount];
         int n = 0;
-        for (const char *file : {"Ubuntu-R.ttf", "Ubuntu-M.ttf", "Ubuntu-B.ttf"})
-            if (QFontDatabase::addApplicationFont(QStringLiteral(":/ligt/fonts/") + QLatin1String(file)) >= 0)
-                ++n;
+        for (int i = 0; i < FaceCount; ++i) {
+            QFile file(QStringLiteral(":/ligt/fonts/") + QLatin1String(kFiles[i]));
+            if (file.open(QIODevice::ReadOnly))
+                data[i] = file.readAll();
+            ids[i] = data[i].isEmpty() ? -1 : QFontDatabase::addApplicationFontFromData(data[i]);
+            n += ids[i] >= 0;
+        }
+        resolveEmbeddedFaces(data, ids);
         return n;
     }();
     return count;
+}
+
+QFont previewFont(const QString &family, double pixelSize, int weight)
+{
+    const int idx = family == QLatin1String("Ubuntu") ? faceForWeight(weight) : -1;
+    QFont f;
+    if (idx >= 0) {
+        const FaceConfig &c = embeddedFaces().face[idx];
+        f = QFont(c.family);
+        if (!c.styleName.isEmpty())
+            f.setStyleName(c.styleName);
+        f.setWeight(QFont::Weight(c.weight));
+    } else {
+        f = QFont(family);
+        f.setWeight(QFont::Weight(weight));
+    }
+    f.setPixelSize(int(std::lround(pixelSize)));
+    f.setHintingPreference(QFont::PreferNoHinting);
+    return f;
+}
+
+QStringList previewFontFaces()
+{
+    static const char *const kStyle[FaceCount] = {"Regular", "Medium", "Bold"};
+    QStringList faces;
+    for (const int w : {int(QFont::Normal), int(QFont::DemiBold), int(QFont::Bold)}) {
+        const int idx = faceForWeight(w);
+        if (idx < 0)
+            return {};
+        faces << QLatin1String(kStyle[idx]);
+    }
+    return faces;
 }
 
 QString previewFontFamily(const QString &preferred)

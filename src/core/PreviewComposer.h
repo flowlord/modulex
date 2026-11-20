@@ -8,9 +8,11 @@
 #include "Palette.h"
 #include "WallpaperAnalysis.h"
 
+#include <QFont>
 #include <QImage>
 #include <QSize>
 #include <QString>
+#include <QStringList>
 #include <map>
 
 namespace ligt {
@@ -57,6 +59,16 @@ int installPreviewFonts();
 // Police utilisée par l'aperçu : `preferred` si disponible, sinon Ubuntu
 // (intégrée), sinon Segoe UI.
 QString previewFontFamily(const QString &preferred = {});
+
+// Police de l'aperçu pour une graisse du QML d'OSAI. Avec la police intégrée,
+// chaque graisse est servie par une face vérifiée (normal → Regular,
+// DemiBold → Medium, Bold → Bold), quel que soit le moteur de polices, sans
+// gras synthétique.
+QFont previewFont(const QString &family, double pixelSize, int weight = QFont::Normal);
+
+// Faces intégrées servant les graisses normale, DemiBold et Bold (par exemple
+// « Regular », « Medium », « Bold ») ; vide si la police intégrée manque.
+QStringList previewFontFaces();
 
 QImage composePreview(const PreviewInput &in);
 
