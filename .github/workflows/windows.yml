@@ -35,7 +35,7 @@ jobs:
 
       - name: Parité Direct3D 11 (WARP) — détail
         run: |
-          & ./build/windows-release/tests/tst_d3d11_parity.exe --warp
+          & ./build/windows-release/bin/tst_d3d11_parity.exe --warp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Test de fumée de l'application (WARP)
@@ -43,7 +43,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           # Application graphique : PowerShell n'attend pas sa fin sans Start-Process -Wait.
-          $p = Start-Process -FilePath ./build/windows-release/src/app/LIGT.exe -ArgumentList '--renderer', 'warp', '--smoke-test', 'ligt-fumee.png' -Wait -PassThru
+          $p = Start-Process -FilePath ./build/windows-release/bin/LIGT.exe -ArgumentList '--renderer', 'warp', '--smoke-test', 'ligt-fumee.png' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "LIGT.exe : code de sortie $($p.ExitCode)" }
           if (-not (Test-Path ligt-fumee.png)) { throw "Capture de l'interface absente" }
 
@@ -51,7 +51,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          $cli = './build/windows-release/src/cli/ligt-cli.exe'
+          $cli = './build/windows-release/bin/ligt-cli.exe'
           & $cli info --renderer warp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $cli build presets/metal-studio.ligt.json -o metal-studio.them --renderer warp --report rapport.json

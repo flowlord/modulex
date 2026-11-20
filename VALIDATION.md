@@ -36,19 +36,33 @@ hors Windows (`LIGT_DEV_ALLOW_NON_WINDOWS`, rendu CPU de référence), 4 cœurs.
   Windows x64 par mingw-w64 (GCC 13, `-Wall -Wextra -Werror`).
 - Application : test de fumée hors écran (`--smoke-test`) réussi, avec et sans
   projet ouvert ; aperçu rendu, palette, contrastes et icônes affichés.
+- **AddressSanitizer + UndefinedBehaviorSanitizer** : `tst_core`,
+  `tst_package` et `tst_osai_acceptance` réussissent sans aucune erreur
+  (shading compilé en C++, Deflate, ZIP, export complet, acceptation OSAI).
 - Rendu CPU de référence (3 threads, ce conteneur) : un Them complet (fond
   1920 × 1080, 47 icônes 512/256 px, aperçu, validation) en 14 s environ.
 
+## Windows (GitHub Actions, windows-2022)
+
+Exécution n° 1 (`c43275f`) : https://github.com/flowlord/modulex/actions/runs/44704775108
+
+- Configuration CMake et **construction complète avec MSVC 19.44 (VS 2022) et
+  Qt 6.8.3** : réussite (application, CLI, moteur Direct3D 11, tests).
+- `tst_core` et `tst_package` : réussite sous Windows.
+- **`tst_d3d11_parity_warp` : réussite.** Le moteur Direct3D 11 s’exécute
+  (WARP) : flou séparable, icônes des cinq matières et fond « aurore » sont
+  identiques au C++ de référence à 3/255 près (au plus 0,1 % de valeurs hors
+  tolérance).
+- Le test de fumée de l’application avait échoué à cause du chemin de
+  l’exécutable dans le script PowerShell : les exécutables sont désormais
+  tous produits dans `<build>/bin`, quelle que soit la version de Qt.
+
 ## Préparé mais non exécuté ici
 
-- **Exécution Direct3D 11** (GPU et WARP) : Wine ne démarre pas dans ce
-  conteneur. Le test `tst_d3d11_parity_warp` compare Direct3D 11 (WARP) et le
-  C++ de référence pixel par pixel (tolérance 3/255) ; il est lancé par la CI
-  Windows.
-- **Construction MSVC + Qt 6.8 sous Windows**, précompilation `fxc`, test de
-  fumée de `LIGT.exe`, Them d’exemple en WARP et paquet `windeployqt` : décrits
-  dans `.github/workflows/windows.yml`, non exécutés ici.
-- Mesures de performance sur carte graphique réelle.
+- Exécution sur une **carte graphique réelle** (seul WARP, le rasteriseur
+  logiciel de Windows, tourne sur les runners) et mesures de performance GPU.
+- Wine ne démarre pas dans le conteneur de développement : le chemin
+  Direct3D 11 n’y est que compilé (mingw-w64).
 - Installation sur une machine OSAI réelle et affichage dans une session OSAI
   (l’acceptation a été vérifiée par le code du `ThemeManager`, pas par l’écran).
 - La police d’OSAI (Ubuntu) n’est pas installée ici : l’aperçu a utilisé

@@ -64,7 +64,9 @@ ligt-cli info
 
 `--renderer auto|eco|warp|cpu` choisit le moteur ; `--set clé=valeur` accepte
 tous les réglages (`ligt-cli params`), plus `id`, `name`, `author`, `wallpaper`,
-`logo` et `pin.<jeton>=#RRGGBB`.
+`logo` et `pin.<jeton>=#RRGGBB`. L’application accepte aussi `--renderer` et un
+fichier à ouvrir ; `LIGT.exe --smoke-test capture.png` rend un aperçu, capture
+la fenêtre et chaque onglet, puis quitte (utilisé par la CI).
 
 ## Construire (Windows)
 
@@ -79,7 +81,8 @@ ctest --preset windows-release
 pwsh tools\package-windows.ps1
 ```
 
-`fxc.exe` (Windows SDK) précompile les shaders ; sans lui, ils sont compilés au
+Les exécutables sont produits dans `build\windows-release\bin\` (`LIGT.exe`,
+`ligt-cli.exe`, tests). `fxc.exe` (Windows SDK) précompile les shaders ; sans lui, ils sont compilés au
 premier lancement par `d3dcompiler_47.dll` puis gardés en cache dans
 `%LOCALAPPDATA%\LIGT\ShaderCache`. La CI GitHub Actions
 (`.github/workflows/windows.yml`) construit, teste (dont la parité

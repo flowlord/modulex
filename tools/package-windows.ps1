@@ -11,8 +11,8 @@ $stage = Join-Path $OutDir "LIGT-$version"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
-Copy-Item "$BuildDir/src/app/LIGT.exe" $stage
-Copy-Item "$BuildDir/src/cli/ligt-cli.exe" $stage
+Copy-Item "$BuildDir/bin/LIGT.exe" $stage
+Copy-Item "$BuildDir/bin/ligt-cli.exe" $stage
 & windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw "$stage/LIGT.exe" "$stage/ligt-cli.exe"
 if ($LASTEXITCODE -ne 0) { throw "windeployqt a échoué" }
 

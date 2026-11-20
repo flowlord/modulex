@@ -38,6 +38,10 @@ endif()
 
 include(cmake/LigtCompilerFlags.cmake)
 
+# Tous les exécutables dans <build>/bin : chemins identiques sous Windows et
+# ailleurs (CI, script de paquet), quelle que soit la version de Qt.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Svg Concurrent)
 if(LIGT_BUILD_APP)
     find_package(Qt6 REQUIRED COMPONENTS Widgets)

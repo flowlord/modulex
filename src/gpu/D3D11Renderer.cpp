@@ -23,6 +23,8 @@ public:
             i.name = QStringLiteral("WARP — Direct3D 11 logiciel (aucune carte compatible)");
         else
             i.name = QStringLiteral("GPU Direct3D 11 — %1 (%2 Mio)").arg(name).arg(a.dedicatedVideoMemory / (1024 * 1024));
+        i.name += a.precompiledShaders ? QStringLiteral(" · shaders précompilés (fxc)")
+                                       : QStringLiteral(" · shaders compilés au lancement (cache disque)");
         if (m_failed)
             i.name += QStringLiteral(" — périphérique perdu, rendu CPU");
         return i;
