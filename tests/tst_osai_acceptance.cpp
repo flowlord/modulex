@@ -6,6 +6,7 @@
 #include "IconFactory.h"
 #include "IconSlots.h"
 #include "OsaiFormat.h"
+#include "PreviewComposer.h"
 #include "ThemeEngine.h"
 #include "ThemePackage.h"
 
@@ -29,6 +30,7 @@ private slots:
     {
         QStandardPaths::setTestModeEnabled(true);
         QVERIFY(m_dir.isValid());
+        ligt::installPreviewFonts();
         QVERIFY2(OSAI::CommandRunner::have(QStringLiteral("unzip")), "unzip est requis par OSAI");
         // Les thèmes précédents du mode test sont retirés.
         QDir(OSAI::ThemeManager().themesFolder()).removeRecursively();

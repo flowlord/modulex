@@ -2,6 +2,7 @@
 // Application Windows 10/11 x64 : Qt 6 Widgets, rendu des effets par Direct3D 11.
 #include "Glyphs.h"
 #include "MainWindow.h"
+#include "PreviewComposer.h"
 #include "RendererFactory.h"
 
 #include <QApplication>
@@ -83,6 +84,7 @@ int main(int argc, char **argv)
     QApplication::setApplicationVersion(QStringLiteral(LIGT_VERSION));
     applyDarkPalette(app);
     app.setWindowIcon(appIcon());
+    ligt::installPreviewFonts(); // police d'OSAI pour l'aperçu
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Logiciel Interne Générateur de Thèmes OSAI"));

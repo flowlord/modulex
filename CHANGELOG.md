@@ -24,7 +24,8 @@ Cible : **OSAI 22** (branche OSAI-22, bureau 21.0.0), format `.them` 2,
   9 icônes d’interface, sous-menus SM1–SM28 sans SM11, logo facultatif.
 - Générateur d’aperçu fidèle : XMB (Paramètres, Alimentation, Utilisateur),
   dialogue, notifications, galerie des Them, planche d’icônes, carte de
-  lisibilité ; vignette de galerie intégrée au paquet.
+  lisibilité ; vignette de galerie intégrée au paquet. Textes dessinés avec la
+  police d’OSAI (Ubuntu 0.83, Ubuntu Font Licence 1.0), intégrée à LIGT.
 - Fonds : import (recadrage 16:9, point focal, zoom) ou génération (dégradé,
   aurore, métal liquide, bulles de verre) ; réglages d’image.
 - Paquets reproductibles (même projet → même SHA-256), ZIP strict, validation

@@ -19,7 +19,7 @@ Application **Windows 10/11 x64** (Qt 6, Direct3D 11). Langue : français.
 | **Couleurs opposées automatiques** | Le fond est analysé là où OSAI écrit (liste du XMB, nom de catégorie, barre d’état). Les textes sont placés à l’opposé du fond en clarté, l’accent à l’opposé de sa teinte dominante (ou selon l’harmonie choisie). 25 règles de contraste reproduisent les usages réels du QML d’OSAI ; si le texte seul ne suffit pas, un **voile de lisibilité** est intégré au fond. Les couleurs choisies à la main restent épinglées et sont corrigées au minimum si elles deviennent illisibles. Voir [docs/COULEURS.md](docs/COULEURS.md). |
 | **Effets du Studio** (sans icône animée) | **Métal** : motif « liquid metal » du composant Metal d’osai-ui (Studio des effets), types Badge, Bouton (anneau) et Plein, couleurs Chromatique, Argent, Or ou teinte du thème, image figée. **Verre liquide** (réfraction du fond, dispersion, reflets), **verre givré** (flou, lait ou fumé comme les dossiers d’OSAI Fichiers), **verre transparent**, et **plat dégradé**. Voir [docs/EFFETS.md](docs/EFFETS.md). |
 | **Icônes arrondies** | Squircle (angles continus), carré arrondi ou cercle ; 37 pictogrammes originaux ; import SVG/PNG ; encre « opposée » choisie pour un contraste ≥ 3:1 sur la plaque ; ombre, biseau, éclairage réglables. |
-| **Générateur d’aperçu** | Reproduction du bureau d’OSAI aux positions exactes du QML (XMB, liste, plaque de sélection, barre d’état, textes en relief, fond en *Fit* ou *Crop* selon la polarité) : Paramètres, Alimentation, Utilisateur, dialogue, notifications, galerie des Them, planche d’icônes et **carte de lisibilité**. L’aperçu de la galerie est intégré au paquet. |
+| **Générateur d’aperçu** | Reproduction du bureau d’OSAI aux positions exactes du QML (XMB, liste, plaque de sélection, barre d’état, textes en relief, fond en *Fit* ou *Crop* selon la polarité), avec la police d’OSAI (**Ubuntu**, intégrée à LIGT : rendu identique sur tout poste Windows) : Paramètres, Alimentation, Utilisateur, dialogue, notifications, galerie des Them, planche d’icônes et **carte de lisibilité**. L’aperçu de la galerie est intégré au paquet. |
 | **GPU** | Shaders de calcul HLSL exécutés par **Direct3D 11** sur la carte la plus performante (DXGI « haute performance », GPU dédié des portables), repli **WARP** (rasteriseur logiciel de Windows, même HLSL), puis CPU. |
 | **Économie de CPU** | Rien ne tourne au repos ; rendu dans un thread à basse priorité ; demandes fusionnées (seule la dernière est rendue, les périmées sont abandonnées) ; caches par étape (fond, analyse, palette, icône) ; textures GPU réutilisées ; un seul aller-retour GPU par lot d’icônes ; shaders précompilés par `fxc`. |
 
@@ -33,6 +33,8 @@ n’est disponible (machine virtuelle, serveur). Pour des effets d’image de
 cette taille, le gain de CUDA serait nul.
 
 ## Utilisation
+
+![Interface de LIGT : onglet Couleurs et aperçu du bureau d’OSAI](docs/interface.jpg)
 
 1. **Them** : nom, identifiant (2 à 64 caractères `a-z0-9._-`), auteur ; importer
    une image ou choisir un fond généré (dégradé, aurore, métal liquide, bulles).
@@ -82,7 +84,9 @@ pwsh tools\package-windows.ps1
 ```
 
 Les exécutables sont produits dans `build\windows-release\bin\` (`LIGT.exe`,
-`ligt-cli.exe`, tests). `fxc.exe` (Windows SDK) précompile les shaders ; sans lui, ils sont compilés au
+`ligt-cli.exe`, tests). Le paquet (`dist\LIGT-<version>-windows-x64.zip`) se
+décompresse et se lance tel quel ; si Windows signale `VCRUNTIME140.dll`
+manquant, installer le `vc_redist.x64.exe` fourni. `fxc.exe` (Windows SDK) précompile les shaders ; sans lui, ils sont compilés au
 premier lancement par `d3dcompiler_47.dll` puis gardés en cache dans
 `%LOCALAPPDATA%\LIGT\ShaderCache`. La CI GitHub Actions
 (`.github/workflows/windows.yml`) construit, teste (dont la parité
@@ -106,6 +110,8 @@ le **vrai** `ThemeManager.cpp` d’OSAI et y installe les Them produits.
 | `src/cli/` | `ligt-cli.exe`. |
 | `tests/` | Qt Test, validation des shaders, parité GPU/CPU, acceptation OSAI. |
 | `presets/` | Projets d’exemple. |
+| `resources/fonts/` | Police d’OSAI pour l’aperçu (Ubuntu 0.83, Ubuntu Font Licence 1.0). |
+| `licenses/` | Textes des licences de tiers (copiés dans le paquet). |
 | `docs/` | Architecture, couleurs, effets. |
 
 Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [VALIDATION.md](VALIDATION.md),

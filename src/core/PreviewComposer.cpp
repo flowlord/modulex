@@ -7,6 +7,7 @@
 #include <QDate>
 #include <QFontDatabase>
 #include <QFontMetricsF>
+#include <QGuiApplication>
 #include <QLinearGradient>
 #include <QLocale>
 #include <QPainter>
@@ -558,6 +559,20 @@ PreviewScene sceneFromKey(const QString &key)
         if (sceneKey(s) == key)
             return s;
     return PreviewScene::Settings;
+}
+
+int installPreviewFonts()
+{
+    if (!qGuiApp)
+        return 0; // QFontDatabase exige une QGuiApplication
+    static const int count = [] {
+        int n = 0;
+        for (const char *file : {"Ubuntu-R.ttf", "Ubuntu-M.ttf", "Ubuntu-B.ttf"})
+            if (QFontDatabase::addApplicationFont(QStringLiteral(":/ligt/fonts/") + QLatin1String(file)) >= 0)
+                ++n;
+        return n;
+    }();
+    return count;
 }
 
 QString previewFontFamily(const QString &preferred)

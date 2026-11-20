@@ -5,6 +5,7 @@
 #include "IconFactory.h"
 #include "IconSlots.h"
 #include "OsaiFormat.h"
+#include "PreviewComposer.h"
 #include "Renderer.h"
 #include "ThemeEngine.h"
 #include "ThemePackage.h"
@@ -112,6 +113,8 @@ Recipe smallRecipe(const QString &material)
 class PackageTests : public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase() { installPreviewFonts(); }
+
     void inflateVectors()
     {
         const std::pair<QByteArray, QByteArray> v[] = {{k_dynamic_plain, k_dynamic_deflate}, {k_fixed_plain, k_fixed_deflate},

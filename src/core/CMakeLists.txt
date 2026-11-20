@@ -23,3 +23,14 @@ add_library(ligt_core STATIC
 )
 target_include_directories(ligt_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ligt_core PUBLIC ligt_fx Qt6::Core Qt6::Gui Qt6::Svg Qt6::Concurrent PRIVATE ligt_flags)
+
+# Police de l'interface OSAI pour l'aperçu (Ubuntu 0.83, Ubuntu Font Licence 1.0 :
+# resources/fonts/ubuntu/LICENCE.txt). Fichiers d'origine, intégrés tels quels.
+qt_add_resources(ligt_core ligt_fonts
+    PREFIX /ligt/fonts
+    BASE ${PROJECT_SOURCE_DIR}/resources/fonts/ubuntu
+    FILES
+        ${PROJECT_SOURCE_DIR}/resources/fonts/ubuntu/Ubuntu-R.ttf
+        ${PROJECT_SOURCE_DIR}/resources/fonts/ubuntu/Ubuntu-M.ttf
+        ${PROJECT_SOURCE_DIR}/resources/fonts/ubuntu/Ubuntu-B.ttf
+)

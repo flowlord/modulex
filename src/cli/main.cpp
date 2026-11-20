@@ -14,6 +14,8 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QFont>
+#include <QFontInfo>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -141,6 +143,7 @@ QJsonObject validationJson(const ValidationReport &v)
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
+    const int embeddedFonts = installPreviewFonts();
     QCoreApplication::setApplicationName(QStringLiteral("ligt-cli"));
     QCoreApplication::setApplicationVersion(QStringLiteral(LIGT_VERSION));
     QCommandLineParser p;
@@ -234,7 +237,19 @@ int main(int argc, char **argv)
         const RendererInfo i = engine.rendererInfo();
         out() << "LIGT " << LIGT_VERSION << Qt::endl << "Rendu : " << i.name << (i.gpu ? " (GPU)" : "") << Qt::endl;
         out() << "Cible : OSAI 22 — format .them 2, shell_major 21" << Qt::endl;
-        out() << "Police d'aperçu : " << previewFontFamily() << Qt::endl;
+        const QString font = previewFontFamily();
+        // Styles réellement servis pour les graisses du QML d'OSAI (normal,
+        // DemiBold, Bold) : « Regular / Medium / Bold » avec la police intégrée.
+        QStringList styles;
+        for (const QFont::Weight w : {QFont::Normal, QFont::DemiBold, QFont::Bold}) {
+            QFont f(font);
+            f.setPixelSize(17);
+            f.setWeight(w);
+            styles << QFontInfo(f).styleName();
+        }
+        out() << "Police d'aperçu : " << font
+              << (embeddedFonts > 0 && font == QLatin1String("Ubuntu") ? " (police d'OSAI, intégrée)" : "")
+              << " — " << styles.join(QStringLiteral(" / ")) << Qt::endl;
         return 0;
     }
 

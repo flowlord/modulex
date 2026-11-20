@@ -90,6 +90,27 @@ publication de Björn Ottosson (2020), « A perceptual color space for image
 processing », dont le code de référence est sous licence MIT
 (Copyright (c) 2020 Björn Ottosson).
 
+## Police Ubuntu 0.83 (Ubuntu Font Licence 1.0)
+
+L’aperçu est dessiné avec la police de l’interface d’OSAI (`Theme.qml` :
+`fontFamily: "Ubuntu"`). LIGT embarque, sans aucune modification, trois
+fichiers de la famille Ubuntu 0.83 : `Ubuntu-R.ttf`, `Ubuntu-M.ttf` et
+`Ubuntu-B.ttf` (`resources/fonts/ubuntu/`, intégrés aux exécutables comme
+ressources Qt). Ils proviennent du paquet `fonts-ubuntu` 0.83-6ubuntu1 de
+l’archive Ubuntu (jammy), vérifié par la signature de l’archive et son
+empreinte SHA-256. Ces polices restent sous Ubuntu Font Licence 1.0 et ne sont
+pas couvertes par la licence de LIGT.
+
+```
+Copyright 2010, 2011 Canonical Ltd.
+This Font Software is licensed under the Ubuntu Font Licence, Version 1.0.
+https://launchpad.net/ubuntu-font-licence
+```
+
+Texte de la licence : [licenses/Ubuntu-Font-Licence-1.0.txt](licenses/Ubuntu-Font-Licence-1.0.txt)
+(également dans `resources/fonts/ubuntu/LICENCE.txt`). Ubuntu et Canonical sont
+des marques déposées de Canonical Ltd.
+
 ## Qt 6 (LGPL v3)
 
 L’application et la ligne de commande utilisent Qt 6 (Core, Gui, Svg,
@@ -99,5 +120,6 @@ Concurrent, Widgets), liée dynamiquement, comme OSAI.
 
 Les 37 pictogrammes intégrés (`src/core/Glyphs.cpp`), les effets de verre, le
 solveur de couleurs et la reproduction de l’écran d’OSAI sont écrits pour LIGT.
-Aucune image, police ou icône de tiers n’est embarquée. Les formules WCAG 2.x
+Aucune image ni icône de tiers n’est embarquée ; la seule police embarquée
+est Ubuntu (ci-dessus). Les formules WCAG 2.x
 (luminance relative, rapport de contraste) suivent la spécification du W3C.

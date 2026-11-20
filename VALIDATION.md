@@ -7,7 +7,8 @@ hors Windows (`LIGT_DEV_ALLOW_NON_WINDOWS`, rendu CPU de référence), 4 cœurs.
 
 - Construction complète (cœur, CLI, application, tests) en Debug et Release :
   aucun avertissement avec `-Wall -Wextra -Wpedantic`.
-- `tst_core` : 16 cas réussis — sRGB, OKLab et gamut, contraste WCAG (#777 sur
+- `tst_core` : 17 cas réussis — police d’OSAI intégrée (Ubuntu enregistrée,
+  Regular < Medium < Bold réellement distincts), sRGB, OKLab et gamut, contraste WCAG (#777 sur
   blanc = 4,48:1), format Qt `#AARRGGBB`, règle `readablePlate` de Theme.qml,
   solveur sur fonds sombre, clair, rayé (voile automatique obligatoire) et
   coloré (accent opposé à plus de 150°), niveau AAA, couleurs épinglées
@@ -38,7 +39,10 @@ hors Windows (`LIGT_DEV_ALLOW_NON_WINDOWS`, rendu CPU de référence), 4 cœurs.
   projet ouvert ; aperçu rendu, palette, contrastes et icônes affichés.
 - **AddressSanitizer + UndefinedBehaviorSanitizer** : `tst_core`,
   `tst_package` et `tst_osai_acceptance` réussissent sans aucune erreur
-  (shading compilé en C++, Deflate, ZIP, export complet, acceptation OSAI).
+  (shading compilé en C++, Deflate, ZIP, export complet, acceptation OSAI) ;
+  construction d’un Them en pleine définition (`metal-bouton-or`, 47 icônes
+  512/256 px) et test de fumée de l’application instrumentés : aucune erreur.
+- Réimport d’un Them exporté : identité et réglages identiques au projet.
 - Rendu CPU de référence (3 threads, ce conteneur) : un Them complet (fond
   1920 × 1080, 47 icônes 512/256 px, aperçu, validation) en 14 s environ.
 
@@ -57,6 +61,26 @@ Exécution n° 1 (`c43275f`) : https://github.com/flowlord/modulex/actions/runs/
   l’exécutable dans le script PowerShell : les exécutables sont désormais
   tous produits dans `<build>/bin`, quelle que soit la version de Qt.
 
+Exécution n° 3 (`fc8b385`) : https://github.com/flowlord/modulex/actions/runs/44706463283
+
+- Construction MSVC, `ctest` (dont `tst_d3d11_parity_warp`) et détail de la
+  parité Direct3D 11 (WARP) : réussite.
+- **Test de fumée de l’application (WARP) : réussite** ; captures de la
+  fenêtre et des onglets produites.
+- **Them d’exemple construit sous Windows** par `ligt-cli` avec Direct3D 11
+  (WARP, shaders précompilés par `fxc`) : `metal-studio.them`, 51 fichiers,
+  5 165 344 octets, construit en 5,46 s, **conforme OSAI 22, 0 avertissement**,
+  revalidé par `ligt-cli validate`.
+- Paquet `windeployqt` (LIGT.exe et ligt-cli.exe) et archive `.zip` + `.sha256`
+  produits.
+- Seul l’envoi des artefacts a échoué : quota de stockage des artefacts du
+  compte GitHub atteint (indépendant du code). L’envoi n’invalide plus la
+  construction ; les artefacts sont conservés 7 jours.
+- Constat : avec `QT_QPA_PLATFORM=offscreen`, Qt sous Windows cherche les
+  polices dans `<Qt>/lib/fonts` (vide) et l’aperçu n’avait pas de police. La
+  police d’OSAI est désormais intégrée (voir plus bas) et la CI lance
+  l’application et `ligt-cli` sur la plateforme Windows native.
+
 ## Préparé mais non exécuté ici
 
 - Exécution sur une **carte graphique réelle** (seul WARP, le rasteriseur
@@ -65,5 +89,8 @@ Exécution n° 1 (`c43275f`) : https://github.com/flowlord/modulex/actions/runs/
   Direct3D 11 n’y est que compilé (mingw-w64).
 - Installation sur une machine OSAI réelle et affichage dans une session OSAI
   (l’acceptation a été vérifiée par le code du `ThemeManager`, pas par l’écran).
-- La police d’OSAI (Ubuntu) n’est pas installée ici : l’aperçu a utilisé
-  DejaVu Sans ; sous Windows, Ubuntu si installée, sinon Segoe UI.
+- Police : Ubuntu 0.83 (fichiers d’origine du paquet `fonts-ubuntu`
+  0.83-6ubuntu1, signature de l’archive Ubuntu et SHA-256 vérifiés) est
+  intégrée et enregistrée au démarrage ; vérifiée ici (fontconfig) et par la CI
+  Windows (`ligt-cli info` doit annoncer Ubuntu). Le rendu DirectWrite d’un
+  aperçu n’a pas été comparé visuellement à celui d’une session OSAI.

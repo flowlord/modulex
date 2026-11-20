@@ -41,13 +41,21 @@ struct PreviewInput {
     QImage galleryPreview;               // vignette de la galerie (scène Galerie)
     QSize size{1280, 720};
     PreviewScene scene = PreviewScene::Settings;
-    QString fontFamily;                  // vide : Ubuntu si installée, sinon Segoe UI
+    QString fontFamily;                  // vide : Ubuntu (intégrée à LIGT)
     const WallpaperAnalysis *analysis = nullptr;
     ScrimSpec scrim;
     QString username = QStringLiteral("Utilisateur");
 };
 
-// Police utilisée par l'aperçu (OSAI : « Ubuntu »).
+// Police de l'interface OSAI intégrée à LIGT : Ubuntu 0.83 (Regular, Medium,
+// Bold ; fichiers d'origine non modifiés, Ubuntu Font Licence 1.0). L'aperçu
+// est ainsi dessiné avec la police d'OSAI sur tout poste Windows, même sans
+// police installée. À appeler depuis le thread principal après la création de
+// QGuiApplication ; idempotent. Renvoie le nombre de fichiers enregistrés.
+int installPreviewFonts();
+
+// Police utilisée par l'aperçu : `preferred` si disponible, sinon Ubuntu
+// (intégrée), sinon Segoe UI.
 QString previewFontFamily(const QString &preferred = {});
 
 QImage composePreview(const PreviewInput &in);

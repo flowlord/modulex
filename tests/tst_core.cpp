@@ -4,9 +4,12 @@
 #include "Palette.h"
 #include "PaletteSolver.h"
 #include "Params.h"
+#include "PreviewComposer.h"
 #include "Recipe.h"
 #include "WallpaperAnalysis.h"
 
+#include <QFontInfo>
+#include <QFontMetricsF>
 #include <QPainter>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -48,6 +51,32 @@ QImage colorfulWallpaper()
 class CoreTests : public QObject {
     Q_OBJECT
 private slots:
+    void initTestCase() { installPreviewFonts(); }
+
+    // L'aperçu utilise la police d'OSAI intégrée (Ubuntu 0.83), avec de vraies
+    // graisses : Medium pour le DemiBold d'OSAI, Bold dessiné par Ubuntu-B.
+    void previewFontIsEmbeddedUbuntu()
+    {
+        QCOMPARE(installPreviewFonts(), 3);
+        QCOMPARE(previewFontFamily(), QStringLiteral("Ubuntu"));
+        QCOMPARE(previewFontFamily(QStringLiteral("Police absente")), QStringLiteral("Ubuntu"));
+        const QString sample = QStringLiteral("Paramètres · Jeux · Musique");
+        double advance[3];
+        const QFont::Weight weights[3] = {QFont::Normal, QFont::DemiBold, QFont::Bold};
+        const QString styles[3] = {QStringLiteral("Regular"), QStringLiteral("Medium"), QStringLiteral("Bold")};
+        for (int i = 0; i < 3; ++i) {
+            QFont f(QStringLiteral("Ubuntu"));
+            f.setPixelSize(30);
+            f.setWeight(weights[i]);
+            const QFontInfo info(f);
+            QCOMPARE(info.family(), QStringLiteral("Ubuntu"));
+            QCOMPARE(info.styleName(), styles[i]);
+            advance[i] = QFontMetricsF(f).horizontalAdvance(sample);
+        }
+        QVERIFY2(advance[0] < advance[1] && advance[1] < advance[2],
+                 qPrintable(QStringLiteral("chasses %1 / %2 / %3").arg(advance[0]).arg(advance[1]).arg(advance[2])));
+    }
+
     void srgbRoundTrip()
     {
         for (int i = 0; i <= 255; ++i) {

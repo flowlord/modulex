@@ -78,7 +78,14 @@ fondu des lignes), `XmbCategory.qml` (icône 92 px, inactives 57 px à 48 %),
 `XmbItem.qml` (plaque 47 px, rayon 8, textes 22/17/13 px),
 `LegacyBackground.qml` (Fit en thème clair, Crop en thème sombre),
 `Theme.qml` (`light` = luminance de `surface` > 0,5 ; plaque rendue
-translucide si trop proche du texte) et `StatusBar.qml`.
+translucide si trop proche du texte ; police `Ubuntu`) et `StatusBar.qml`.
+La police Ubuntu 0.83 (Regular, Medium, Bold) est intégrée comme ressource Qt
+(`resources/fonts/ubuntu/`) et enregistrée au démarrage
+(`installPreviewFonts()`) : l’aperçu ne dépend pas des polices du poste, et le
+`DemiBold` du QML d’OSAI est servi par le fichier Medium, sans gras synthétique.
+Les formules étant celles d’OSAI, l’aperçu en montre aussi les particularités :
+la deuxième ligne au-dessus de la sélection (estompée à environ 23 % quand elle
+est grisée) passe sous le nom de la catégorie, exactement comme dans le XMB.
 
 `ThemeValidator` transcrit `zipFiles()` et `inspectPackage()` règle par règle ;
 `tst_osai_acceptance` installe les Them produits dans le `ThemeManager` original.

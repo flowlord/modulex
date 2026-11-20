@@ -38,9 +38,10 @@ jobs:
           & ./build/windows-release/bin/tst_d3d11_parity.exe --warp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Application et CLI sur la plateforme Windows native (DirectWrite, style
+      # Windows), comme chez l'utilisateur ; seuls les tests Qt Test tournent
+      # hors écran.
       - name: Test de fumée de l'application (WARP)
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: |
           # Application graphique : PowerShell n'attend pas sa fin sans Start-Process -Wait.
           $p = Start-Process -FilePath ./build/windows-release/bin/LIGT.exe -ArgumentList '--renderer', 'warp', '--smoke-test', 'ligt-fumee.png' -Wait -PassThru
@@ -48,12 +49,14 @@ jobs:
           if (-not (Test-Path ligt-fumee.png)) { throw "Capture de l'interface absente" }
 
       - name: Them d'exemple (WARP)
-        env:
-          QT_QPA_PLATFORM: offscreen
         run: |
           $cli = './build/windows-release/bin/ligt-cli.exe'
-          & $cli info --renderer warp
+          $info = & $cli info --renderer warp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $info
+          # L'aperçu doit être dessiné avec la police d'OSAI intégrée, DemiBold servi par Medium.
+          if (-not ($info -match 'Ubuntu')) { throw "Police d'aperçu : Ubuntu non enregistrée" }
+          if (-not ($info -match 'Regular / Medium / Bold')) { Write-Host "::warning::Graisses de la police d'aperçu inattendues sous DirectWrite" }
           & $cli build presets/metal-studio.ligt.json -o metal-studio.them --renderer warp --report rapport.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $cli validate metal-studio.them
@@ -62,9 +65,25 @@ jobs:
       - name: Paquet
         run: pwsh tools/package-windows.ps1 -BuildDir build/windows-release -OutDir dist
 
+      - name: Paquet autonome (sans le Qt de la CI)
+        run: |
+          # Seuls les fichiers du paquet doivent servir : Qt de la CI retiré du PATH.
+          $env:QT_PLUGIN_PATH = $null
+          $env:QML2_IMPORT_PATH = $null
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not $_.StartsWith($env:QT_ROOT_DIR) }) -join ';'
+          $cli = Get-ChildItem dist -Filter ligt-cli.exe -Recurse | Select-Object -First 1
+          & $cli.FullName info --renderer warp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $cli.FullName build (Join-Path $cli.DirectoryName 'presets/givre-clair.ligt.json') -o paquet-givre-clair.them --renderer warp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Le quota de stockage des artefacts du compte peut être atteint : l'envoi
+      # n'invalide pas une construction vérifiée par les étapes précédentes.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: LIGT-windows-x64
+          retention-days: 7
           path: |
             dist/LIGT-*-windows-x64.zip
             dist/LIGT-*-windows-x64.zip.sha256
