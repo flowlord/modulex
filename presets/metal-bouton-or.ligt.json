@@ -1,0 +1,23 @@
+{
+    "format": "ligt-recipe",
+    "generator": "LIGT 2.0.0",
+    "glyphs": {
+    },
+    "meta": {
+        "author": "OSAI",
+        "description": "",
+        "id": "metal-bouton-or",
+        "name": "Métal — bouton or"
+    },
+    "params": {
+        "gen_hue": 60,
+        "gen_intensity": 55,
+        "material": "metal",
+        "metal_color": "gold",
+        "metal_type": "ring",
+        "wall_source": "metal"
+    },
+    "pins": {
+    },
+    "version": 2
+}

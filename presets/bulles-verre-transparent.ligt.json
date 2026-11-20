@@ -1,0 +1,20 @@
+{
+    "format": "ligt-recipe",
+    "generator": "LIGT 2.0.0",
+    "glyphs": {
+    },
+    "meta": {
+        "author": "OSAI",
+        "description": "",
+        "id": "bulles-verre-transparent",
+        "name": "Bulles — verre transparent"
+    },
+    "params": {
+        "gen_hue": 330,
+        "material": "clear",
+        "wall_source": "bubbles"
+    },
+    "pins": {
+    },
+    "version": 2
+}

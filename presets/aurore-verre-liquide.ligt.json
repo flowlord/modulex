@@ -1,0 +1,20 @@
+{
+    "format": "ligt-recipe",
+    "generator": "LIGT 2.0.0",
+    "glyphs": {
+    },
+    "meta": {
+        "author": "OSAI",
+        "description": "",
+        "id": "aurore-verre-liquide",
+        "name": "Aurore — verre liquide"
+    },
+    "params": {
+        "gen_hue": 264,
+        "material": "liquid",
+        "wall_source": "aurora"
+    },
+    "pins": {
+    },
+    "version": 2
+}

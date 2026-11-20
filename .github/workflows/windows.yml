@@ -1,0 +1,60 @@
+name: Windows
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Environnement MSVC (fxc du Windows SDK compris)
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Qt 6.8 LTS
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          modules: qtimageformats
+          cache: true
+
+      - name: Configurer
+        run: cmake --preset windows-release
+
+      - name: Construire
+        run: cmake --build --preset windows-release
+
+      - name: Tests (CPU de référence, HLSL, parité Direct3D 11 WARP / CPU)
+        run: ctest --preset windows-release
+
+      - name: Test de fumée de l'application (WARP)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: build/windows-release/src/app/LIGT.exe --renderer warp --smoke-test ligt-fumee.png
+
+      - name: Them d'exemple (WARP)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          build/windows-release/src/cli/ligt-cli.exe info --renderer warp
+          build/windows-release/src/cli/ligt-cli.exe build presets/metal-studio.ligt.json -o metal-studio.them --renderer warp --report rapport.json
+          build/windows-release/src/cli/ligt-cli.exe validate metal-studio.them
+
+      - name: Paquet
+        run: pwsh tools/package-windows.ps1 -BuildDir build/windows-release -OutDir dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LIGT-windows-x64
+          path: |
+            dist/LIGT-*-windows-x64.zip
+            dist/LIGT-*-windows-x64.zip.sha256
+            ligt-fumee.png
+            metal-studio.them
+            rapport.json

@@ -1,0 +1,21 @@
+{
+    "format": "ligt-recipe",
+    "generator": "LIGT 2.0.0",
+    "glyphs": {
+    },
+    "meta": {
+        "author": "OSAI",
+        "description": "",
+        "id": "givre-clair",
+        "name": "Givre clair"
+    },
+    "params": {
+        "gen_hue": 200,
+        "material": "frosted",
+        "polarity": "light",
+        "wall_source": "gradient"
+    },
+    "pins": {
+    },
+    "version": 2
+}

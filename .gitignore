@@ -1,0 +1,12 @@
+# Constructions et sorties
+/build/
+/out/
+/dist/
+CMakeUserPresets.json
+*.them
+!presets/*.them
+# Éditeurs
+.vs/
+.vscode/
+*.user
+.idea/
