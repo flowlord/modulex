@@ -11,6 +11,7 @@
 #include <map>
 
 class QFormLayout;
+class QToolButton;
 
 namespace ligt {
 
@@ -29,11 +30,14 @@ private:
         const ParamDesc *desc = nullptr;
         QFormLayout *form = nullptr;
         QWidget *label = nullptr;
-        QWidget *editor = nullptr;
+        QWidget *editor = nullptr;   // champ + bouton de réinitialisation
+        QToolButton *reset = nullptr;
         bool shown = true;
         std::function<void(const ParamValues &)> load;
     };
     void refreshVisibility();
+    void refreshResetButtons();
+    void resetRow(Row &row);
     QWidget *makeEditor(const ParamDesc &d, Row &row);
 
     std::vector<Row> m_rows;

@@ -109,18 +109,23 @@ FXFN float3 WallAdjust(float3 c, float2 uv)
 
 FXFN float4 WallShade(float2 px)
 {
-    float2 uv = float2(px.x * W.size.z, px.y * W.size.w);
+    float2 uv0 = float2(px.x * W.size.z, px.y * W.size.w);
+    /* Pixel art : l'image est échantillonnée par blocs (filtre classique). */
+    float2 pb = fx_pixelate(px, W.filter0.w);
+    float2 uv = float2(pb.x * W.size.z, pb.y * W.size.w);
     int mode = to_int(W.fx.w);
     float3 c;
     if (mode == 1) c = WallGradient(uv);
     else if (mode == 2) c = WallAurora(uv);
-    else if (mode == 3) c = WallMetal(px);
+    else if (mode == 3) c = WallMetal(pb);
     else if (mode == 4) c = WallBubbles(uv);
     else c = WallSource(uv);
     c = WallAdjust(c, uv);
-    /* Voile de lisibilité (même fonction que l'analyse de contraste). */
-    float sw = scrim_weight(uv, W.scrim.y, W.scrim.z, W.scrim.w);
-    c = lerp(c, rgb(W.scrimCol), saturate(W.scrim.x * sw + W.scrimCol.w * scrim_status_weight(uv)));
+    c = fx_filter(c, W.filter0, W.filterA, W.filterB);
+    /* Voile de lisibilité (même fonction que l'analyse de contraste), toujours
+     * appliqué après le filtre et sans blocs : la lisibilité reste garantie. */
+    float sw = scrim_weight(uv0, W.scrim.y, W.scrim.z, W.scrim.w);
+    c = lerp(c, rgb(W.scrimCol), saturate(W.scrim.x * sw + W.scrimCol.w * scrim_status_weight(uv0)));
     /* Grain et tramage. */
     float n = hash01((uint)px.x, (uint)px.y, (uint)W.fx.z ^ 0x27d4eb2dU) - 0.5f;
     c = c + f3(n * (W.fx.y * 0.06f + W.out0.y * (1.0f / 255.0f)));

@@ -27,7 +27,11 @@ struct IconPlan {
 
 class IconFactory {
 public:
-    IconFactory(const Recipe &recipe, const SolvedPalette &palette, const WallpaperAnalysis *wallpaper);
+    // backdropSource : fond vu à travers le verre capturé, s'il diffère du fond
+    // de travail de l'analyse (fond non filtré quand le filtre vise aussi les
+    // icônes, pour ne pas le filtrer deux fois).
+    IconFactory(const Recipe &recipe, const SolvedPalette &palette, const WallpaperAnalysis *wallpaper,
+                const QImage *backdropSource = nullptr);
 
     // size : côté du canevas en pixels (export : 256/512/1024 ; aperçu : plus petit).
     IconPlan plan(const IconSlot &slot, int size);
@@ -45,6 +49,7 @@ private:
     const Recipe &m_recipe;
     const SolvedPalette &m_palette;
     const WallpaperAnalysis *m_wall;
+    const QImage *m_backdropImage = nullptr; // fond lu par le verre capturé
     std::vector<Rgba> m_rowMeans;
     QHash<QString, QImage> m_backdrops;
 };

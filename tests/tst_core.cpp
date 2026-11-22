@@ -5,12 +5,14 @@
 #include "PaletteSolver.h"
 #include "Params.h"
 #include "PreviewComposer.h"
+#include "Randomizer.h"
 #include "Recipe.h"
 #include "WallpaperAnalysis.h"
 
 #include <QFontInfo>
 #include <QFontMetricsF>
 #include <QPainter>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -72,6 +74,71 @@ private slots:
         }
         QVERIFY2(advance[0] < advance[1] && advance[1] < advance[2],
                  qPrintable(QStringLiteral("chasses %1 / %2 / %3").arg(advance[0]).arg(advance[1]).arg(advance[2])));
+    }
+
+    // Bouton « Aléatoire » : reproductible, dans les bornes, harmonieux, sans
+    // toucher aux couleurs, au fond ni à l'export ; réinitialisation par groupe.
+    void randomEffects()
+    {
+        ParamValues base;
+        base.set(QStringLiteral("polarity"), QStringLiteral("light"));
+        base.set(QStringLiteral("wall_source"), QStringLiteral("gradient"));
+        base.set(QStringLiteral("export_icon_large"), QStringLiteral("1024"));
+        base.set(QStringLiteral("backdrop"), QStringLiteral("transparent"));
+        QCOMPARE(randomizeEffects(base, 42), randomizeEffects(base, 42));
+        QVERIFY(!(randomizeEffects(base, 42) == randomizeEffects(base, 43)));
+        QSet<QString> materials, filters;
+        int none = 0;
+        for (quint64 seed = 1; seed <= 300; ++seed) {
+            const ParamValues v = randomizeEffects(base, seed);
+            for (const ParamDesc &d : paramSchema()) {
+                const QVariant raw = v.raw(d.key);
+                if (d.type == ParamType::Real || d.type == ParamType::Int) {
+                    QVERIFY2(raw.toDouble() >= d.min - 1e-9 && raw.toDouble() <= d.max + 1e-9, qPrintable(d.key));
+                } else if (d.type == ParamType::Choice) {
+                    bool known = false;
+                    for (const ParamChoice &c : d.choices)
+                        known = known || c.key == raw.toString();
+                    QVERIFY2(known, qPrintable(d.key + QStringLiteral("=") + raw.toString()));
+                } else if (d.type == ParamType::Color) {
+                    QVERIFY2(color::fromHex(raw.toString()), qPrintable(d.key));
+                }
+            }
+            const QString style = v.choice(QStringLiteral("glyph_style"));
+            QVERIFY2(style == QLatin1String("auto") || style == QLatin1String("ink") || style == QLatin1String("engraved")
+                         || style == QLatin1String("embossed"),
+                     qPrintable(style)); // styles toujours lisibles
+            QCOMPARE(v.choice(QStringLiteral("glyph_ink")), QStringLiteral("auto"));
+            QCOMPARE(v.choice(QStringLiteral("polarity")), QStringLiteral("light"));
+            QCOMPARE(v.choice(QStringLiteral("wall_source")), QStringLiteral("gradient"));
+            QCOMPARE(v.choice(QStringLiteral("export_icon_large")), QStringLiteral("1024"));
+            QCOMPARE(v.choice(QStringLiteral("backdrop")), QStringLiteral("transparent"));
+            const double angle = v.real(QStringLiteral("light_angle"));
+            QVERIFY2(angle >= 290.0 || angle <= 60.0, qPrintable(QString::number(angle))); // lumière venue du haut
+            materials << v.choice(QStringLiteral("material"));
+            filters << v.choice(QStringLiteral("filter"));
+            none += v.choice(QStringLiteral("filter")) == QLatin1String("none");
+            if (v.choice(QStringLiteral("filter")) != QLatin1String("none"))
+                QCOMPARE(v.choice(QStringLiteral("filter_target")), QStringLiteral("icons"));
+        }
+        QCOMPARE(materials.size(), 5);
+        QVERIFY(filters.size() >= 6);
+        QVERIFY2(none > 140 && none < 220, qPrintable(QString::number(none))); // ≈ 60 % sans filtre
+
+        // Réinitialisation : chaque réglage d'effet revient à sa valeur par défaut.
+        const ParamValues reset = resetGroups(randomizeEffects(base, 7), effectGroups());
+        for (const ParamDesc &d : paramSchema())
+            if (effectGroups().contains(d.group))
+                QVERIFY2(reset.equalsDefault(d.key), qPrintable(d.key));
+        QCOMPARE(reset.choice(QStringLiteral("polarity")), QStringLiteral("light"));
+        // Valeur égale au défaut mais réglée explicitement : bouton ↺ grisé.
+        ParamValues v;
+        v.set(QStringLiteral("bevel"), 16);
+        QVERIFY(!v.isDefault(QStringLiteral("bevel")));
+        QVERIFY(v.equalsDefault(QStringLiteral("bevel")));
+        v.set(QStringLiteral("bevel"), 17);
+        QVERIFY(!v.equalsDefault(QStringLiteral("bevel")));
+        QCOMPARE(ParamValues::defaultValue(*findParam(QStringLiteral("material"))).toString(), QStringLiteral("liquid"));
     }
 
     void srgbRoundTrip()

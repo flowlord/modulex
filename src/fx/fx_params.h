@@ -47,6 +47,9 @@ struct IconParams {
     float4 synthTop;    /* fond synthétique, haut */
     float4 synthBottom; /* fond synthétique, bas */
     float4 out0;        /* x sortie BGRA (1) ou RGBA (0), y tramage (1/255), z,w (libres) */
+    float4 filter0;     /* filtre classique : x mode, y quantité, z niveaux, w taille des blocs (px), voir fx_filter */
+    float4 filterA;     /* duotone : couleur des ombres (sRGB) */
+    float4 filterB;     /* duotone : couleur des lumières (sRGB) */
 };
 
 /* ---- Fonds d'écran ---------------------------------------------------------- */
@@ -67,6 +70,9 @@ struct WallParams {
     float4 metal1;
     float4 metalTint;
     float4 out0;        /* x sortie BGRA, y tramage (1/255), z,w (libres) */
+    float4 filter0;     /* filtre classique (voir IconParams) */
+    float4 filterA;
+    float4 filterB;
 };
 
 /* ---- Flou gaussien séparable -------------------------------------------- */

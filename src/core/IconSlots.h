@@ -1,10 +1,11 @@
 // IconSlots.h — toutes les icônes qu'un thème OSAI 22 peut fournir
 // (icons/<clé>.png), leur rôle, leur taille d'affichage et leur pictogramme.
 //
-// Relevé dans ThemeManager::iconUrl et Main.qml : catégories obligatoires
-// (dont « system » en format 2), catégories facultatives (explorer, agent),
-// icônes d'interface (credits, info, logout…), sous-menus SM1–SM28 sans SM11,
-// et le logo. Toute icône absente garde l'image intégrée d'OSAI.
+// Relevé dans ThemeManager::iconUrl et Main.qml d'OSAI 22 : catégories
+// obligatoires (dont « system » en format 2), catégories facultatives
+// (explorer, agent), icônes d'interface (credits, info, logout…), les 21
+// sous-menus SMn encore affichés, et le logo. Toute icône absente garde
+// l'image intégrée d'OSAI ; aucun ancien nom n'est exporté.
 #pragma once
 
 #include <QString>
@@ -16,7 +17,7 @@ enum class SlotGroup {
     Category,         // obligatoire, rangée XMB (92 px)
     OptionalCategory, // explorer, agent (remplace l'icône animée native)
     Interface,        // icônes des listes (40 px)
-    Submenu,          // SMn : sous-menu Paramètres (40 px)
+    Submenu,          // SMn affichés : sous-menu Paramètres (40 px)
     Logo,             // logo du bureau (image fournie uniquement)
 };
 

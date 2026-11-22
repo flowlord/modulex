@@ -1,8 +1,8 @@
 # LIGT — Logiciel Interne Générateur de Thèmes OSAI
 
 LIGT (anciennement **Modulex**) crée les **Them** d’OSAI : des paquets `.them`
-prêts à installer, conformes au format d’**OSAI 22** (branche OSAI-22, bureau
-21.0.0), avec un fond d’écran, une palette lisible et un jeu complet d’icônes
+prêts à installer, conformes au format d’**OSAI 22** (version 22.0.0), avec un
+fond d’écran, une palette lisible et un jeu complet d’icônes
 arrondies à effets. LIGT 2 est une refonte complète : nouveau moteur de rendu
 sur carte graphique, système automatique de couleurs opposées, effets du
 Studio des effets et générateur d’aperçu fidèle au bureau.
@@ -15,9 +15,11 @@ Application **Windows 10/11 x64** (Qt 6, Direct3D 11). Langue : français.
 
 | Fonction | Détail |
 |---|---|
-| **Conformité OSAI 22** | Manifeste `format_version 2`, `shell_major 21`, cible `osai-desktop` ; 10 icônes obligatoires (dont `system`), catégories facultatives, icônes d’interface, sous-menus `SM1`–`SM28` (sans `SM11`), aperçu de galerie, 12 couleurs au format Qt `#RRGGBB`/`#AARRGGBB`. Chaque paquet est **validé avec les règles exactes du `ThemeManager` d’OSAI** avant d’être écrit (ZIP sans ZIP64, noms portables, limites 100/150 Mio, 256 entrées, `theme.json` ≤ 64 Kio…). |
+| **Conformité OSAI 22** | Manifeste `format_version 2`, `shell_major 22`, cible `osai` (ou, en mode « compatible OSAI 21 et 22 », `shell_major 21` et `osai-desktop`) ; 10 icônes obligatoires (dont `system`), catégories facultatives, icônes d’interface, les **21 sous-menus `SMn` réellement affichés par OSAI 22** (table `iconsByAction` de `Main.qml`), aperçu de galerie, les 12 couleurs lues par OSAI au format Qt `#RRGGBB`/`#AARRGGBB`. **Aucun ancien nom** : ni `SM1`, `SM11`, `SM14`, `SM17`, `SM26`–`SM28` (plus jamais lus), ni alias (`setting`, `photos`, `onAccent`…) ; un Them ancien importé est nettoyé et le validateur les signale. Chaque paquet est **validé avec les règles exactes du `ThemeManager` d’OSAI** avant d’être écrit (ZIP sans ZIP64, noms portables, limites 100/150 Mio, 256 entrées, `theme.json` ≤ 64 Kio…). |
 | **Couleurs opposées automatiques** | Le fond est analysé là où OSAI écrit (liste du XMB, nom de catégorie, barre d’état). Les textes sont placés à l’opposé du fond en clarté, l’accent à l’opposé de sa teinte dominante (ou selon l’harmonie choisie). 25 règles de contraste reproduisent les usages réels du QML d’OSAI ; si le texte seul ne suffit pas, un **voile de lisibilité** est intégré au fond. Les couleurs choisies à la main restent épinglées et sont corrigées au minimum si elles deviennent illisibles. Voir [docs/COULEURS.md](docs/COULEURS.md). |
 | **Effets du Studio** (sans icône animée) | **Métal** : motif « liquid metal » du composant Metal d’osai-ui (Studio des effets), types Badge, Bouton (anneau) et Plein, couleurs Chromatique, Argent, Or ou teinte du thème, image figée. **Verre liquide** (réfraction du fond, dispersion, reflets), **verre givré** (flou, lait ou fumé comme les dossiers d’OSAI Fichiers), **verre transparent**, et **plat dégradé**. Voir [docs/EFFETS.md](docs/EFFETS.md). |
+| **Filtres classiques** | Noir et blanc, sépia, vintage, duotone, pastel, éclatant, froid, chaud, postérisation, pixel art et négatif, sur les icônes, le fond ou les deux, avec intensité. Le filtre du fond passe avant l’analyse : les couleurs opposées et le voile de lisibilité s’y adaptent. |
+| **Aléatoire et réinitialisation** | Bouton **🎲 Aléatoire** (Ctrl+R) dans la section Effets : combinaison harmonieuse et toujours lisible de forme, matière, lumière, pictogramme, ombre et filtre ; **↺** à côté de chaque réglage pour revenir à sa valeur par défaut, **Tout réinitialiser** et **Annuler**. |
 | **Icônes arrondies** | Squircle (angles continus), carré arrondi ou cercle ; 37 pictogrammes originaux ; import SVG/PNG ; encre « opposée » choisie pour un contraste ≥ 3:1 sur la plaque ; ombre, biseau, éclairage réglables. |
 | **Générateur d’aperçu** | Reproduction du bureau d’OSAI aux positions exactes du QML (XMB, liste, plaque de sélection, barre d’état, textes en relief, fond en *Fit* ou *Crop* selon la polarité), avec la police d’OSAI (**Ubuntu**, intégrée à LIGT : rendu identique sur tout poste Windows) : Paramètres, Alimentation, Utilisateur, dialogue, notifications, galerie des Them, planche d’icônes et **carte de lisibilité**. L’aperçu de la galerie est intégré au paquet. |
 | **GPU** | Shaders de calcul HLSL exécutés par **Direct3D 11** sur la carte la plus performante (DXGI « haute performance », GPU dédié des portables), repli **WARP** (rasteriseur logiciel de Windows, même HLSL), puis CPU. |
@@ -41,7 +43,9 @@ cette taille, le gain de CUDA serait nul.
 2. **Couleurs** : polarité automatique, harmonie, niveau AA/AAA. Le tableau
    indique chaque contraste mesuré ; « Choisir… » épingle une couleur, « Auto »
    la rend au système de couleurs opposées.
-3. **Effets** : forme, matière, lumière, pictogramme, ombre.
+3. **Effets** : forme, matière, lumière, pictogramme, ombre, filtres ;
+   **🎲 Aléatoire** tire une combinaison au hasard (Annuler pour revenir en
+   arrière). Le bouton **↺** de chaque réglage le remet à sa valeur par défaut.
 4. **Icônes** : remplacer un pictogramme (intégré, SVG, PNG) ; logo facultatif.
 5. **Export** : définitions, puis **Exporter le Them** (Ctrl+E). Le rapport de
    validation OSAI 22 s’affiche ; installer le fichier dans
@@ -60,11 +64,16 @@ ligt-cli validate metal-studio.them
 ligt-cli preview presets\givre-clair.ligt.json -o apercu.png --scene legibility --size 1920x1080
 ligt-cli palette presets\aurore-verre-liquide.ligt.json
 ligt-cli build --set id=bleu-nuit --set "name=Bleu nuit" --set wallpaper=fond.jpg --set material=frosted -o bleu-nuit.them
+ligt-cli build presets\metal-studio.ligt.json --set filter=duotone --set filter_target=all -o metal-duotone.them
+ligt-cli build presets\givre-clair.ligt.json --random-effects 2026 --set id=givre-surprise -o givre-surprise.them
+ligt-cli build presets\metal-studio.ligt.json --set osai_version=osai21 -o metal-compatible-21.them
 ligt-cli params
 ligt-cli info
 ```
 
-`--renderer auto|eco|warp|cpu` choisit le moteur ; `--set clé=valeur` accepte
+`--renderer auto|eco|warp|cpu` choisit le moteur ; `--random-effects <graine>`
+tire les effets au hasard comme le bouton Aléatoire (même graine, même
+résultat) ; `--set clé=valeur` accepte
 tous les réglages (`ligt-cli params`), plus `id`, `name`, `author`, `wallpaper`,
 `logo` et `pin.<jeton>=#RRGGBB`. L’application accepte aussi `--renderer` et un
 fichier à ouvrir ; `LIGT.exe --smoke-test capture.png` rend un aperçu, capture
@@ -72,19 +81,26 @@ la fenêtre et chaque onglet, puis quitte (utilisé par la CI).
 
 ## Construire (Windows)
 
-Prérequis : Visual Studio 2022 (C++), CMake ≥ 3.21, Ninja, Qt ≥ 6.5 (testé avec
-6.8 LTS, module `qtimageformats` pour lire le WebP). Depuis une invite
-« x64 Native Tools » :
+Prérequis : Visual Studio 2022 ou 2026 (C++), CMake ≥ 3.21, Ninja, Qt ≥ 6.5 en
+variante **MSVC 64 bits** (testé avec 6.8 LTS ; module `qtimageformats` pour
+lire le WebP). La variante **MinGW** de Qt ne convient pas (autre compilateur) :
+dans `C:\Qt\MaintenanceTool.exe`, cocher « MSVC 2022 64-bit », compatible avec
+Visual Studio 2022 et 2026. Depuis une invite « Developer Command Prompt » :
 
 ```bat
-cmake --preset windows-release -DCMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
+cmake --preset windows-release
 cmake --build --preset windows-release
 ctest --preset windows-release
 pwsh tools\package-windows.ps1
 ```
 
-Les exécutables sont produits dans `build\windows-release\bin\` (`LIGT.exe`,
-`ligt-cli.exe`, tests). Le paquet (`dist\LIGT-<version>-windows-x64.zip`) se
+Qt est trouvé automatiquement sous `C:\Qt\<version>\msvc*_64` (la version la
+plus récente) ; sinon, l’indiquer avec `-DCMAKE_PREFIX_PATH=C:\Qt\6.x.y\msvc2022_64`.
+Si seul Qt MinGW est installé, la configuration s’arrête avec la marche à
+suivre. Les exécutables sont produits dans `build\windows-release\bin\`
+(`LIGT.exe`, `ligt-cli.exe`, tests) et les bibliothèques Qt y sont copiées
+après chaque construction (`windeployqt`) : `LIGT.exe` se lance directement,
+par un double-clic. Les tests trouvent les DLL de Qt sans modifier le `PATH`. Le paquet (`dist\LIGT-<version>-windows-x64.zip`) se
 décompresse et se lance tel quel ; si Windows signale `VCRUNTIME140.dll`
 manquant, installer le `vc_redist.x64.exe` fourni. `fxc.exe` (Windows SDK) précompile les shaders ; sans lui, ils sont compilés au
 premier lancement par `d3dcompiler_47.dll` puis gardés en cache dans
@@ -95,8 +111,9 @@ Them d’exemple et publie le paquet.
 
 Le cœur et les tests se construisent aussi hors Windows, pour le développement
 uniquement (`cmake --preset dev-linux`, rendu CPU, aucune accélération GPU).
-Avec `-DLIGT_OSAI_SRC=<kit OSAI 22>/src`, le test `tst_osai_acceptance` compile
-le **vrai** `ThemeManager.cpp` d’OSAI et y installe les Them produits.
+Avec `-DLIGT_OSAI_SRC=<code source d’OSAI 22>/src`, le test `tst_osai_acceptance`
+compile le **vrai** `ThemeManager.cpp` d’OSAI (avec sa version, lue dans son
+`CMakeLists.txt`) et y installe les Them produits.
 
 ## Organisation
 

@@ -265,11 +265,14 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
     const bool v2 = r.formatVersion == 2 && r.shellMajor >= osai::kMinShellMajor && r.shellMajor <= osai::kShellMajor;
     if (!legacyV14 && !v2)
         r.add(Severity::Error, QStringLiteral("manifest.version"),
-              QStringLiteral("Thème incompatible : OSAI 22 (bureau 21) accepte format_version 2 avec shell_major 15 à 21, "
-                             "ou 1 avec 14 (trouvé : %1 / %2).").arg(r.formatVersion).arg(r.shellMajor));
+              QStringLiteral("Thème incompatible : OSAI %1 accepte format_version 2 avec shell_major %2 à %1, "
+                             "ou 1 avec 14 ; une version future est refusée (trouvé : %3 / %4).")
+                  .arg(osai::kShellMajor).arg(osai::kMinShellMajor).arg(r.formatVersion).arg(r.shellMajor));
     else if (r.shellMajor != osai::kShellMajor)
         r.add(Severity::Info, QStringLiteral("manifest.legacy"),
-              QStringLiteral("Thème hérité (shell_major %1), accepté par compatibilité.").arg(r.shellMajor));
+              QStringLiteral("Thème V%1, accepté par OSAI 22 par compatibilité%2.")
+                  .arg(r.shellMajor)
+                  .arg(r.shellMajor == osai::kCompatShellMajor ? QStringLiteral(" (s'installe aussi sous OSAI 21)") : QString()));
 
     r.themeId = root.value(QStringLiteral("id")).toString().trimmed().toLower();
     static const QRegularExpression idPattern(QString::fromLatin1(osai::kIdPattern));
@@ -278,9 +281,13 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
     r.themeName = root.value(QStringLiteral("name")).toString().trimmed();
     if (r.themeName.isEmpty())
         r.add(Severity::Error, QStringLiteral("manifest.name"), QStringLiteral("Le nom du thème est obligatoire."));
-    const QString target = root.value(QStringLiteral("target")).toString(QStringLiteral("osai-shell"));
-    if (target != QLatin1String("osai-shell") && target != QLatin1String("osai-desktop"))
+    // OSAI 22 : « osai » par défaut ; « osai-shell » et « osai-desktop » acceptés.
+    const QString target = root.value(QStringLiteral("target")).toString(QString::fromLatin1(osai::kTarget));
+    if (!osai::acceptedTargets().contains(target))
         r.add(Severity::Error, QStringLiteral("manifest.target"), QStringLiteral("Ce paquet n'est pas destiné à OSAI (target « %1 »).").arg(target));
+    else if (target == QLatin1String(osai::kTarget) && r.shellMajor < osai::kShellMajor)
+        r.add(Severity::Info, QStringLiteral("manifest.target"),
+              QStringLiteral("Cible « osai » : refusée par OSAI 21 et antérieurs (« osai-desktop » reste compatible)."));
 
     const QStringList entries = files.keys();
     const QString background = root.value(QStringLiteral("background")).toString().trimmed();
@@ -346,12 +353,13 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
             continue;
         }
         checkImage(name, true);
-        if (stem == QLatin1String("SM11"))
-            r.add(Severity::Info, QStringLiteral("icons.sm11"), QStringLiteral("SM11 est fourni mais OSAI ne l'utilise pas."));
+        if (osai::isObsoleteIconName(stem))
+            r.add(Severity::Warning, QStringLiteral("icons.obsolete"),
+                  QStringLiteral("%1 : ancien nom, jamais lu par OSAI 22 (fichier inutile à retirer).").arg(name));
         else if (stem == QLatin1String("agent"))
             r.add(Severity::Info, QStringLiteral("icons.agent"),
                   QStringLiteral("icons/agent remplace l'icône animée native de la catégorie Agent par une image fixe."));
-        else if (!findSlot(stem))
+        else if (!osai::readIconKeys().contains(stem))
             r.add(Severity::Info, QStringLiteral("icons.unknown"), QStringLiteral("%1 n'est lue par aucun écran d'OSAI 22.").arg(name));
     }
     const QJsonObject colors = root.value(QStringLiteral("colors")).toObject();

@@ -34,7 +34,11 @@ struct BuildResult {
 BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipe, const QString &outputPath,
                        const ProgressFn &progress = {}, const CancelFn &cancel = {});
 
-// Contenu du manifeste theme.json (format 2, shell_major 21, cible osai-desktop).
+// Mode « compatible OSAI 21 et 22 » choisi dans l'export (shell_major 21,
+// cible osai-desktop) ; sinon natif OSAI 22 (shell_major 22, cible osai).
+bool manifestCompatMode(const Recipe &recipe);
+
+// Contenu du manifeste theme.json (format 2 ; OSAI 22 ou compatible 21 et 22).
 QByteArray themeManifest(const Recipe &recipe, const Palette &palette, const QString &background, const QString &preview);
 
 // Ouvre un .them : projet LIGT joint (ligt/recipe.json) restauré à l'identique,

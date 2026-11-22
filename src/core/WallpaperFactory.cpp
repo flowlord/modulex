@@ -1,5 +1,7 @@
 #include "WallpaperFactory.h"
 
+#include "Filters.h"
+
 #include <QImageReader>
 #include <algorithm>
 #include <cmath>
@@ -53,7 +55,7 @@ QString WallpaperFactory::sourceMode() const
     return s;
 }
 
-WallJob WallpaperFactory::job(const QSize &size, const QImage &cropped, const ScrimSpec *scrim) const
+WallJob WallpaperFactory::job(const QSize &size, const QImage &cropped, const ScrimSpec *scrim, bool applyFilter) const
 {
     const ParamValues &p = m_recipe.params;
     WallJob j;
@@ -96,6 +98,14 @@ WallJob WallpaperFactory::job(const QSize &size, const QImage &cropped, const Sc
     w.metal1 = {0.1f, 0.4f, 90.0f, float(p.real(QStringLiteral("gen_phase")))};
     w.metalTint = {b.r, b.g, b.b, 0.55f};
     w.out0 = {1.0f, 1.0f, 0.0f, 0.0f};
+    // Filtre classique : avant le voile de lisibilité, donc avant
+    // l'analyse et le calcul des couleurs opposées.
+    if (applyFilter) {
+        const FilterSpec filter = filterSpec(p, FilterTarget::Wallpaper, float(size.height()));
+        w.filter0 = filter.f0;
+        w.filterA = filter.dark;
+        w.filterB = filter.light;
+    }
     if (modeIdx == 0 && !cropped.isNull())
         j.source = cropped;
     else if (modeIdx == 0)

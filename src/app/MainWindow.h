@@ -15,6 +15,7 @@ class QLineEdit;
 class QProgressDialog;
 class QTabWidget;
 class QPlainTextEdit;
+class QPushButton;
 
 namespace ligt {
 
@@ -83,6 +84,8 @@ private:
     QPlainTextEdit *m_exportLog = nullptr;
     QTabWidget *m_tabs = nullptr;
     QString m_smokeCapture;
+    QPushButton *m_undoFx = nullptr;
+    std::vector<ParamValues> m_fxHistory; // effets précédents (Aléatoire, Tout réinitialiser)
 };
 
 } // namespace ligt

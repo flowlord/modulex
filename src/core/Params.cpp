@@ -2,6 +2,7 @@
 
 #include <QJsonValue>
 #include <QStringList>
+#include <algorithm>
 #include <cmath>
 
 namespace ligt {
@@ -168,6 +169,25 @@ std::vector<ParamDesc> buildSchema()
     real("shadow_blur", "Flou", 0, 20, 0.5, 4.5, "%");
     real("shadow_offset", "Décalage vertical", 0, 10, 0.25, 2.2, "%");
 
+    group = u("Filtres");
+    choice("filter", "Filtre",
+           {C("none", "Aucun"), C("mono", "Noir et blanc"), C("sepia", "Sépia"), C("vintage", "Vintage"),
+            C("duotone", "Duotone"), C("pastel", "Pastel"), C("vivid", "Éclatant"), C("cold", "Froid"), C("warm", "Chaud"),
+            C("posterize", "Postérisation"), C("pixel", "Pixel art"), C("invert", "Négatif")},
+           0, "", "Filtres classiques, appliqués après les effets (image fixe). Le voile de lisibilité "
+                  "et les couleurs opposées sont calculés après le filtre du fond : les textes restent lisibles.");
+    {
+        const char *on = "filter=mono|sepia|vintage|duotone|pastel|vivid|cold|warm|posterize|pixel|invert";
+        choice("filter_target", "Appliquer à",
+               {C("all", "Icônes et fond d'écran"), C("icons", "Icônes"), C("wall", "Fond d'écran")}, 0, on);
+        real("filter_amount", "Intensité du filtre", 0, 100, 1, 100, "%", on);
+    }
+    integer("filter_levels", "Niveaux par couleur", 2, 8, 4, "filter=posterize");
+    real("filter_pixel", "Taille des pixels", 2, 15, 0.5, 6, "%", "filter=pixel",
+         "Côté d'un pixel en % de l'icône ; sur le fond d'écran, en quart de % de sa hauteur.");
+    colour("filter_dark", "Couleur des ombres", "#1d1a4f", "filter=duotone");
+    colour("filter_light", "Couleur des lumières", "#ffb07a", "filter=duotone");
+
     group = u("Fond d'écran");
     choice("wall_source", "Source",
            {C("image", "Image importée"), C("gradient", "Dégradé"), C("aurora", "Aurore"), C("metal", "Métal liquide"),
@@ -192,6 +212,9 @@ std::vector<ParamDesc> buildSchema()
     real("wall_grain", "Grain", 0, 100, 1, 0, "%");
 
     group = u("Export");
+    choice("osai_version", "Version d'OSAI visée",
+           {C("osai22", "OSAI 22 (shell_major 22, cible osai)"), C("osai21", "OSAI 21 et 22 (shell_major 21, cible osai-desktop)")}, 0,
+           "", "OSAI 22 accepte les deux ; OSAI 21 refuse shell_major 22 et la cible « osai ».");
     choice("export_bg_size", "Définition du fond",
            {C("1920x1080", "1920 × 1080"), C("2560x1440", "2560 × 1440"), C("3840x2160", "3840 × 2160 (4K)")}, 0);
     choice("export_bg_format", "Format du fond", {C("jpg", "JPEG"), C("png", "PNG")}, 0);
@@ -202,7 +225,8 @@ std::vector<ParamDesc> buildSchema()
     flag("set_agent", "Icône Agent statique", false, "",
          "OSAI affiche par défaut l'icône animée native Thinking orbs : la remplacer reste un choix explicite.");
     flag("set_interface", "Icônes d'interface", true, "", "Crédits, informations, déconnexion, Wi-Fi, veille, redémarrer, verrouiller, dossier vide, inconnue.");
-    flag("set_submenus", "Sous-menus Paramètres SM1–SM28", true);
+    flag("set_submenus", "Sous-menus Paramètres (SMn)", true, "",
+         "Les 21 icônes SMn affichées par OSAI 22 ; les anciens noms (SM1, SM11, SM14, SM17, SM26–SM28) ne sont plus exportés.");
     flag("include_recipe", "Joindre le projet LIGT", true, "",
          "Permet de rouvrir et modifier le Them dans LIGT ; OSAI ignore ce fichier.");
     choice("preview_scene", "Aperçu de la galerie",
@@ -261,6 +285,18 @@ QStringList paramGroups()
     return g;
 }
 
+QVariant ParamValues::defaultValue(const ParamDesc &d)
+{
+    switch (d.type) {
+    case ParamType::Choice: return d.choices.empty() ? QString() : d.choices[size_t(d.def)].key;
+    case ParamType::Color: return d.defColor;
+    case ParamType::Bool: return d.def != 0.0;
+    case ParamType::Int: return int(d.def);
+    case ParamType::Real: return d.def;
+    }
+    return {};
+}
+
 QVariant ParamValues::raw(const QString &key) const
 {
     const ParamDesc *d = findParam(key);
@@ -269,14 +305,22 @@ QVariant ParamValues::raw(const QString &key) const
     const QVariant v = m_values.value(key);
     if (v.isValid())
         return v;
+    return defaultValue(*d);
+}
+
+bool ParamValues::equalsDefault(const QString &key) const
+{
+    const ParamDesc *d = findParam(key);
+    if (!d)
+        return true;
     switch (d->type) {
-    case ParamType::Choice: return d->choices.empty() ? QString() : d->choices[size_t(d->def)].key;
-    case ParamType::Color: return d->defColor;
-    case ParamType::Bool: return d->def != 0.0;
-    case ParamType::Int: return int(d->def);
-    case ParamType::Real: return d->def;
+    case ParamType::Choice: return choice(key) == defaultValue(*d).toString();
+    case ParamType::Color: return color::toHex(colorValue(key)) == color::toHex(*color::fromHex(d->defColor));
+    case ParamType::Bool: return flag(key) == (d->def != 0.0);
+    case ParamType::Int:
+    case ParamType::Real: return std::abs(real(key) - d->def) <= std::max(1e-9, d->step * 1e-3);
     }
-    return {};
+    return true;
 }
 
 double ParamValues::real(const QString &key) const

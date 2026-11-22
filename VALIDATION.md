@@ -1,3 +1,51 @@
+# Validation LIGT 2.1.0 (22 novembre 2026)
+
+Contre le **code source d’OSAI 22.0.0** fourni (`osai-main`) : `ThemeManager.cpp`
+et `Main.qml` relus ligne à ligne et comparés au kit précédent (OSAI-22 en
+21.0.0). Changements qui touchent les Them : `shell_major` 22 et cible `osai`
+acceptés (format 2 de 15 à 22, version future refusée), `SM21` partage l’image
+intégrée de `SM14`, icône `system` intégrée remplacée par l’image de secours.
+Le QML du XMB (`XmbBar`, `XmbItem`, `Theme`) n’a changé que dans ses
+commentaires : l’aperçu reste exact. Seuls 21 sous-menus `SMn` sont encore
+demandés par l’interface (`iconsByAction`).
+
+Environnement : Ubuntu 24.04, GCC 13.3, Qt 6.4.2, rendu CPU de référence.
+
+- **`tst_osai_acceptance` avec le `ThemeManager` d’OSAI 22.0.0** (compilé tel
+  quel, `OSAI_VERSION` lue dans son `CMakeLists.txt`) : 8 cas réussis. Cinq Them
+  LIGT (`shell_major` 22, cible `osai`) s’installent, s’activent, exposent
+  exactement les 12 couleurs et servent leurs **42 icônes** depuis le paquet ;
+  un Them en mode « compatible OSAI 21 et 22 » s’installe en V21.
+- `tst_package` : 37 cas réussis, dont : versions 15 à 22 acceptées et 23
+  refusée ; cibles `osai`, `osai-shell`, `osai-desktop` acceptées, autre cible
+  refusée ; anciens noms signalés ; export sans aucun ancien nom (chaque
+  fichier de `icons/` est lu par OSAI 22, 21 `SMn`, aucun `onAccent`) ; import
+  d’un Them ancien nettoyé (`SM1`, `SM14` non repris) ; manifeste compatible 21 ;
+  **filtres classiques** (chaque filtre change l’icône sans toucher à sa
+  silhouette, noir et blanc neutre, pixel art par blocs, fond filtré seul, fond
+  non filtré derrière le verre quand le filtre vise aussi les icônes).
+- `tst_core` : 18 cas réussis, dont le **tirage aléatoire** (reproductible, dans
+  les bornes, 5 matières et au moins 6 filtres sur 300 tirages, ≈ 60 % sans
+  filtre, lumière venue du haut, styles de pictogramme lisibles, couleurs, fond
+  et export conservés) et la **réinitialisation** (par groupe, par réglage,
+  valeur égale au défaut).
+- Shaders HLSL modifiés (filtres) : `hlsl_cs_icon`, `hlsl_cs_wall`,
+  `hlsl_cs_blur` compilent (glslang) ; moteur Direct3D 11 et test de parité
+  (étendu à 5 icônes filtrées et 2 fonds filtrés) compilés pour Windows x64 par
+  mingw-w64 avec `-Werror`.
+- Les 5 projets de `presets/` donnent des Them conformes (0 avertissement),
+  `shell_major` 22, cible `osai`, 21 `SMn`, 12 couleurs, aucun ancien nom. Un
+  ancien Them du dépôt `osai-them` (`astro_calypso`, V20) est accepté par
+  compatibilité et ses fichiers `SM1`, `SM17`, `SM26`–`SM28` sont signalés.
+- **AddressSanitizer + UndefinedBehaviorSanitizer** : `tst_core`, `tst_package`
+  et le test de fumée de l’application (onglets, boutons ↺, barre Aléatoire)
+  sans aucune erreur.
+- Rendu visuel contrôlé : les 11 filtres sur un Them en verre liquide (fond et
+  icônes), pixel art et duotone sur des icônes métal, six tirages aléatoires.
+- Module CMake `LigtQt.cmake` vérifié en mode script (kit trouvé par `QTDIR`,
+  tri naturel des versions 6.12 > 6.9 > 6.8, message d’erreur MinGW/absent) ;
+  le déploiement `windeployqt` après construction est vérifié par la CI Windows.
+
 # Validation LIGT 2.0.0 (20 novembre 2026)
 
 ## Exécuté

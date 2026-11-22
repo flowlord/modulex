@@ -5,7 +5,7 @@
 ```
 Projet (Recipe : réglages, couleurs épinglées, fichiers)
   │
-  ├─ Fond de travail 960 × 540, sans voile ──► Analyse (zones du XMB, k-moyennes OKLab)
+  ├─ Fond de travail 960 × 540 (filtre compris), sans voile ──► Analyse (zones du XMB, OKLab)
   │                                               │
   │                                               ▼
   │                                  Solveur de couleurs opposées
@@ -86,6 +86,10 @@ La police Ubuntu 0.83 (Regular, Medium, Bold) est intégrée comme ressource Qt
 Les formules étant celles d’OSAI, l’aperçu en montre aussi les particularités :
 la deuxième ligne au-dessus de la sélection (estompée à environ 23 % quand elle
 est grisée) passe sous le nom de la catégorie, exactement comme dans le XMB.
+
+Depuis OSAI 22.0.0, seuls les sous-menus de la table `iconsByAction` de
+`Main.qml` sont affichés : `OsaiFormat.h` en tient la liste (`usedSubmenus`,
+`readIconKeys`), LIGT n’exporte rien d’autre et signale les anciens noms.
 
 `ThemeValidator` transcrit `zipFiles()` et `inspectPackage()` règle par règle ;
 `tst_osai_acceptance` installe les Them produits dans le `ThemeManager` original.

@@ -45,18 +45,24 @@ QString iconPath(const QString &slot) { return QStringLiteral("icons/%1.png").ar
 
 } // namespace
 
+bool manifestCompatMode(const Recipe &recipe)
+{
+    return recipe.params.choice(QStringLiteral("osai_version")) == QLatin1String("osai21");
+}
+
 QByteArray themeManifest(const Recipe &recipe, const Palette &palette, const QString &background, const QString &preview)
 {
     QJsonObject colors;
     for (int i = 0; i < kTokenCount; ++i)
         colors.insert(QString::fromLatin1(tokenKey(tokenAt(i))), color::toHex(palette.c[size_t(i)]));
-    // Alias documenté dans themes/README.md (OSAI lit « accentText »).
-    colors.insert(QStringLiteral("onAccent"), color::toHex(palette[Token::AccentText]));
+    // Seuls les 12 jetons lus par OSAI 22 (ThemeManager::styleFor) sont écrits :
+    // l'ancien alias « onAccent » n'est jamais lu (OSAI lit « accentText »).
+    const bool compat = manifestCompatMode(recipe);
     QJsonObject m;
     m.insert(QStringLiteral("format"), QString::fromLatin1(osai::kFormat));
     m.insert(QStringLiteral("format_version"), osai::kFormatVersion);
-    m.insert(QStringLiteral("shell_major"), osai::kShellMajor);
-    m.insert(QStringLiteral("target"), QString::fromLatin1(osai::kTarget));
+    m.insert(QStringLiteral("shell_major"), compat ? osai::kCompatShellMajor : osai::kShellMajor);
+    m.insert(QStringLiteral("target"), QString::fromLatin1(compat ? osai::kCompatTarget : osai::kTarget));
     m.insert(QStringLiteral("id"), recipe.meta.id.trimmed().toLower());
     m.insert(QStringLiteral("name"), recipe.meta.name.trimmed());
     if (!recipe.meta.author.trimmed().isEmpty())
@@ -318,6 +324,16 @@ std::optional<Recipe> importTheme(const QString &path, const QString &workDir, Q
         r.params.set(QStringLiteral("wall_source"), QStringLiteral("image"));
     }
     const QString ext = m.value(QStringLiteral("icon_extension")).toString(QStringLiteral("png")).toLower();
+    // Anciens noms (SM1, SM14, SM17, SM26–SM28, SM11, alias) : jamais lus par
+    // OSAI 22, ils ne sont pas repris.
+    QStringList obsolete;
+    for (const ZipEntry &e : zip.entries()) {
+        const QString rel = e.name.mid(prefix.size());
+        if (rel.startsWith(QLatin1String("icons/")) && !e.isDirectory() && osai::isObsoleteIconName(QFileInfo(rel).completeBaseName()))
+            obsolete << rel;
+    }
+    if (!obsolete.isEmpty() && warnings)
+        *warnings << QStringLiteral("Anciens fichiers non repris (jamais lus par OSAI 22) : %1").arg(obsolete.join(QStringLiteral(", ")));
     for (const IconSlot &slot : iconSlots()) {
         const QString local = extract(QStringLiteral("icons/%1.%2").arg(slot.key, ext));
         if (local.isEmpty())

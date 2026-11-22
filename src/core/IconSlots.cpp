@@ -1,6 +1,5 @@
 #include "IconSlots.h"
 
-#include "OsaiFormat.h"
 
 namespace ligt {
 
@@ -42,24 +41,42 @@ const std::vector<IconSlot> &iconSlots()
         add("suspend", "Veille", G::Interface, "moon", false, 40, "Suspendre");
         add("restart", "Redémarrer", G::Interface, "restart", false, 40, "Redémarrer");
         add("lock", "Verrouiller", G::Interface, "lock", false, 40, "Verrouiller la session");
-        // Sous-menus SM1–SM28 (SM11 inutilisé, refusé par aucun contrôle mais jamais lu).
-        static const char *smGlyphs[28] = {
-            "user_circle", "star", "info", "logout", "volume", "sound_wave", "motion", "bell", "bell_off",
-            "palette", "folder", "refresh", "sliders", "nodes", "monitor", "folder", "film", "search",
-            "apps_gear", "arrow_left", "signal", "wifi", "moon", "power", "lock", "games", "photo", "music"};
-        static const char *smLabels[28] = {
-            "Compte", "Crédits", "Informations système", "Déconnexion", "Volume", "Son de l'interface",
-            "Animations et effets", "Notifications", "Effacer les notifications", "Them", "(inutilisé)",
-            "Actualiser", "Personnalisation", "Réseau", "Fenêtre et affichage", "Dossier", "Vidéos",
-            "Rechercher", "App System", "Retour", "État du réseau", "Wi-Fi", "Veille", "Éteindre",
-            "Verrouiller", "Jeux", "Photos", "Musique"};
-        for (int n = 1; n <= 28; ++n) {
-            if (n == 11)
-                continue;
-            const QString key = QStringLiteral("SM%1").arg(n);
-            const QString label = QStringLiteral("%1 — %2").arg(key, u(smLabels[n - 1]));
-            v.push_back({key, label, G::Submenu, u(smGlyphs[n - 1]), false, 40,
-                         QStringLiteral("Sous-menu Paramètres (%1)").arg(u(osai::submenuNames()[size_t(n - 1)]))});
+        // Sous-menus Paramètres : uniquement les SMn demandés par OSAI 22 (table
+        // iconsByAction de Main.qml). SM1, SM11, SM14, SM17 et SM26–SM28 ne sont
+        // plus jamais affichés : ces anciens noms ne sont pas exportés.
+        struct Sub {
+            int n;
+            const char *glyph;
+            const char *label;
+            const char *usage;
+        };
+        static const Sub subs[] = {
+            {2, "star", "Crédits", "Crédits"},
+            {3, "info", "Informations système", "Informations système, performances, débogueur"},
+            {4, "logout", "Déconnexion", "Déconnexion"},
+            {5, "volume", "Volume", "Volume"},
+            {6, "sound_wave", "Son de l'interface", "Son de l'interface"},
+            {7, "motion", "Animations et effets", "Animations et effets, écran de démarrage"},
+            {8, "bell", "Notifications natives", "Notifications natives (test)"},
+            {9, "bell_off", "Effacer les notifications", "Effacer les notifications"},
+            {10, "palette", "Them", "Galerie des Them"},
+            {12, "refresh", "Actualiser", "Recharger les Them, actualiser les médias et les applications, redémarrer"},
+            {13, "sliders", "Chemins de personnalisation", "Chemins de personnalisation"},
+            {15, "monitor", "Fenêtre et affichage", "Fenêtre et affichage, plein écran, aides de commande"},
+            {16, "folder", "Dossier", "Dossier des Them, ouvrir un dossier"},
+            {18, "search", "Rechercher", "Rechercher"},
+            {19, "apps_gear", "App System", "App System, barre d'applications"},
+            {20, "arrow_left", "Retour", "Retour du sous-menu"},
+            {21, "signal", "État du réseau", "Informations réseau"},
+            {22, "wifi", "Wi-Fi", "Réseaux Wi-Fi"},
+            {23, "moon", "Veille", "Suspendre"},
+            {24, "power", "Éteindre", "Éteindre"},
+            {25, "lock", "Verrouiller", "Verrouiller la session"},
+        };
+        for (const Sub &sub : subs) {
+            const QString key = QStringLiteral("SM%1").arg(sub.n);
+            v.push_back({key, QStringLiteral("%1 — %2").arg(key, u(sub.label)), G::Submenu, u(sub.glyph), false, 40,
+                         QStringLiteral("Sous-menu Paramètres : %1").arg(u(sub.usage))});
         }
         add("logo", "Logo du bureau", G::Logo, "", false, 160, "Logo (écran de démarrage, crédits) : image fournie");
         return v;
@@ -81,7 +98,7 @@ QString slotGroupLabel(SlotGroup g)
     case SlotGroup::Category: return QStringLiteral("Catégories (obligatoires)");
     case SlotGroup::OptionalCategory: return QStringLiteral("Catégories facultatives");
     case SlotGroup::Interface: return QStringLiteral("Icônes d'interface");
-    case SlotGroup::Submenu: return QStringLiteral("Sous-menus Paramètres (SM1–SM28)");
+    case SlotGroup::Submenu: return QStringLiteral("Sous-menus Paramètres (SMn affichés par OSAI 22)");
     case SlotGroup::Logo: return QStringLiteral("Logo");
     }
     return {};

@@ -260,6 +260,54 @@ FXFN float3 metal_color(MetalParams m, float2 p, float2 size)
                   metal_channel(1.0f, c2b, frac(f.x - blue), w, blur, bump, tint.z, tint.w));
 }
 
+/* ---- Filtres classiques ---------------------------------------------------
+ * Appliqués en sRGB après les effets, image fixe. f.x mode : 0 aucun,
+ * 1 noir et blanc, 2 sépia, 3 vintage, 4 duotone, 5 pastel, 6 éclatant,
+ * 7 froid, 8 chaud, 9 postérisation, 10 pixel art (échantillonnage par blocs,
+ * voir fx_pixelate ; couleurs inchangées), 11 négatif. f.y quantité (0..1),
+ * f.z niveaux de la postérisation, f.w taille des blocs (px). a, b : ombres et
+ * lumières du duotone. */
+FXFN float3 fx_filter(float3 c, float4 f, float4 a, float4 b)
+{
+    int mode = to_int(f.x);
+    if (mode <= 0 || mode == 10) return c;
+    float l = luma_srgb(c);
+    float3 r = c;
+    if (mode == 1) {
+        r = f3(saturate((l - 0.5f) * 1.1f + 0.5f));
+    } else if (mode == 2) {
+        r = float3(0.393f * c.x + 0.769f * c.y + 0.189f * c.z,
+                   0.349f * c.x + 0.686f * c.y + 0.168f * c.z,
+                   0.272f * c.x + 0.534f * c.y + 0.131f * c.z);
+    } else if (mode == 3) {
+        float3 d = f3(0.07f) + lerp(f3(l), c, 0.6f) * 0.84f;
+        r = d + float3(0.06f, 0.025f, -0.035f) * l + float3(-0.015f, 0.005f, 0.035f) * (1.0f - l);
+    } else if (mode == 4) {
+        r = lerp(rgb(a), rgb(b), smoothstep(0.02f, 0.98f, l));
+    } else if (mode == 5) {
+        r = lerp(lerp(f3(l), c, 0.55f), f3(1.0f), 0.3f);
+    } else if (mode == 6) {
+        r = (lerp(f3(l), c, 1.4f) - f3(0.5f)) * 1.1f + f3(0.5f);
+    } else if (mode == 7) {
+        r = float3(c.x * 0.82f, c.y * 0.95f + 0.015f, c.z * 1.12f + 0.06f);
+    } else if (mode == 8) {
+        r = float3(c.x * 1.14f + 0.06f, c.y * 1.02f + 0.02f, c.z * 0.78f);
+    } else if (mode == 9) {
+        float n = max(f.z, 2.0f) - 1.0f;
+        r = float3(floor(c.x * n + 0.5f) / n, floor(c.y * n + 0.5f) / n, floor(c.z * n + 0.5f) / n);
+    } else if (mode == 11) {
+        r = f3(1.0f) - c;
+    }
+    return lerp(c, saturate(r), saturate(f.y));
+}
+
+/* Pixel art : chaque bloc prend la couleur de son centre. */
+FXFN float2 fx_pixelate(float2 p, float block)
+{
+    if (block < 1.5f) return p;
+    return float2((floor(p.x / block) + 0.5f) * block, (floor(p.y / block) + 0.5f) * block);
+}
+
 /* ---- voile de lisibilité --------------------------------------------------------------
  * Poids 0..1 au point uv du fond : bande douce sous la rangée des catégories
  * et la liste du XMB, plus forte à gauche où se trouvent les textes.

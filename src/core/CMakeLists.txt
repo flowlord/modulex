@@ -8,6 +8,8 @@ add_library(ligt_core STATIC
     PaletteSolver.cpp PaletteSolver.h
     IconSlots.cpp IconSlots.h
     Glyphs.cpp Glyphs.h
+    Filters.cpp Filters.h
+    Randomizer.cpp Randomizer.h
     Params.cpp Params.h
     Recipe.cpp Recipe.h
     Renderer.h

@@ -98,7 +98,7 @@ private slots:
             QVERIFY(icon.read(8) == QByteArray("\x89PNG\r\n\x1a\n", 8));
             ++served;
         }
-        QVERIFY(served >= 47); // 10 obligatoires + explorer + agent + 9 interface + 27 SMn
+        QCOMPARE(served, 42); // 10 obligatoires + explorer + agent + 9 interface + 21 SMn affichés
 
         // La galerie expose l'aperçu extrait du paquet.
         bool listed = false;
@@ -108,6 +108,26 @@ private slots:
                 QVERIFY(QFileInfo(QUrl(t.toMap().value(QStringLiteral("preview")).toString()).toLocalFile()).isFile());
             }
         QVERIFY(listed);
+    }
+
+    // Mode « compatible OSAI 21 et 22 » : accepté par OSAI 22 en V21.
+    void compatThemeInstalls()
+    {
+        Recipe r = Recipe::defaults();
+        r.meta.id = QStringLiteral("ligt-compat-21");
+        r.meta.name = QStringLiteral("LIGT compatible 21");
+        r.params.set(QStringLiteral("material"), QStringLiteral("flat"));
+        r.params.set(QStringLiteral("osai_version"), QStringLiteral("osai21"));
+        r.params.set(QStringLiteral("export_icon_large"), QStringLiteral("256"));
+        r.params.set(QStringLiteral("export_icon_small"), QStringLiteral("128"));
+        ThemeEngine engine(createCpuRenderer());
+        const QString path = m_dir.filePath(r.meta.id + QStringLiteral(".them"));
+        const BuildResult b = buildTheme(engine, r, path);
+        QVERIFY2(b.ok, qPrintable(b.error));
+        OSAI::ThemeManager manager;
+        QString id, error;
+        QVERIFY2(manager.install(path, &id, &error), qPrintable(error));
+        QCOMPARE(manager.themeInfo(id).value(QStringLiteral("shellMajor")).toInt(), osai::kCompatShellMajor);
     }
 };
 

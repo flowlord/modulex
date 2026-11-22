@@ -2,6 +2,7 @@
 // archives malveillantes du test d'OSAI), rendu des effets, export complet et
 // réimport d'un Them.
 #include "CpuKernels.h"
+#include "Filters.h"
 #include "IconFactory.h"
 #include "IconSlots.h"
 #include "OsaiFormat.h"
@@ -67,12 +68,13 @@ QByteArray pngBytes(int size)
     return b;
 }
 
-QList<RawEntry> validEntries(const QString &id, int shellMajor = 21, const QByteArray &prefix = {})
+QList<RawEntry> validEntries(const QString &id, int shellMajor = 22, const QByteArray &prefix = {},
+                             const QString &target = QStringLiteral("osai"))
 {
     const QJsonObject manifest{{QStringLiteral("format"), QStringLiteral("osai-theme")},
                                {QStringLiteral("format_version"), 2},
                                {QStringLiteral("shell_major"), shellMajor},
-                               {QStringLiteral("target"), QStringLiteral("osai-desktop")},
+                               {QStringLiteral("target"), target},
                                {QStringLiteral("id"), id},
                                {QStringLiteral("name"), QStringLiteral("Test")},
                                {QStringLiteral("background"), QStringLiteral("background/wallpaper.png")}};
@@ -147,12 +149,12 @@ private slots:
     {
         const ValidationReport r = validateThemeBytes(rawZip(validEntries(QStringLiteral("test-valid"))), QStringLiteral("t.them"));
         QVERIFY2(r.accepted(), qPrintable(r.summary()));
-        QCOMPARE(r.shellMajor, 21);
+        QCOMPARE(r.shellMajor, 22);
     }
 
     void wrappedFolderAccepted()
     {
-        const ValidationReport r = validateThemeBytes(rawZip(validEntries(QStringLiteral("test-wrapped"), 21, "butterfly/")),
+        const ValidationReport r = validateThemeBytes(rawZip(validEntries(QStringLiteral("test-wrapped"), 22, "butterfly/")),
                                                       QStringLiteral("t.them"));
         QVERIFY2(r.accepted(), qPrintable(r.summary()));
         QCOMPARE(r.archivePrefix, QStringLiteral("butterfly/"));
@@ -165,7 +167,8 @@ private slots:
         QTest::newRow("v15") << 15 << true;
         QTest::newRow("v19") << 19 << true;
         QTest::newRow("v21") << 21 << true;
-        QTest::newRow("v22 refusé par le bureau 21") << 22 << false;
+        QTest::newRow("v22") << 22 << true;
+        QTest::newRow("v23 (version future) refusé") << 23 << false;
         QTest::newRow("v14 en format 2") << 14 << false;
     }
     void versionRules()
@@ -174,6 +177,46 @@ private slots:
         QFETCH(bool, accepted);
         const ValidationReport r = validateThemeBytes(rawZip(validEntries(QStringLiteral("test-version"), major)), QStringLiteral("t.them"));
         QCOMPARE(r.accepted(), accepted);
+    }
+
+    // OSAI 22 : « osai » est le nom de l'application, les anciens noms restent acceptés.
+    void targetRules_data()
+    {
+        QTest::addColumn<QString>("target");
+        QTest::addColumn<bool>("accepted");
+        QTest::newRow("osai") << QStringLiteral("osai") << true;
+        QTest::newRow("osai-shell") << QStringLiteral("osai-shell") << true;
+        QTest::newRow("osai-desktop") << QStringLiteral("osai-desktop") << true;
+        QTest::newRow("another-desktop") << QStringLiteral("another-desktop") << false;
+    }
+    void targetRules()
+    {
+        QFETCH(QString, target);
+        QFETCH(bool, accepted);
+        const ValidationReport r = validateThemeBytes(rawZip(validEntries(QStringLiteral("test-target"), 22, {}, target)),
+                                                      QStringLiteral("t.them"));
+        QCOMPARE(r.accepted(), accepted);
+    }
+
+    // Anciens noms (sous-menus retirés, alias) : jamais lus par OSAI 22, signalés.
+    void obsoleteIconNamesWarned()
+    {
+        QCOMPARE(osai::usedSubmenus().size(), size_t(21));
+        for (const char *stem : {"SM1", "SM11", "SM14", "SM17", "SM26", "SM27", "SM28", "setting", "photos", "videos", "off"})
+            QVERIFY2(osai::isObsoleteIconName(QString::fromLatin1(stem)), stem);
+        for (const char *stem : {"SM2", "SM21", "SM25", "settings", "system", "logo", "unknown"})
+            QVERIFY2(!osai::isObsoleteIconName(QString::fromLatin1(stem)), stem);
+        auto entries = validEntries(QStringLiteral("test-obsolete"));
+        entries << RawEntry{"icons/SM1.png", pngBytes(64)} << RawEntry{"icons/SM2.png", pngBytes(64)};
+        const ValidationReport r = validateThemeBytes(rawZip(entries), QStringLiteral("t.them"));
+        QVERIFY2(r.accepted(), qPrintable(r.summary()));
+        int obsolete = 0;
+        for (const ValidationIssue &i : r.issues)
+            if (i.code == QLatin1String("icons.obsolete")) {
+                ++obsolete;
+                QVERIFY(i.message.contains(QStringLiteral("SM1.png")));
+            }
+        QCOMPARE(obsolete, 1);
     }
 
     void missingSystemIconRefused()
@@ -245,6 +288,62 @@ private slots:
             QVERIFY2(plan.inkContrast >= 3.0f, qPrintable(QString::number(plan.inkContrast)));
     }
 
+    // Filtres classiques : chaque filtre change l'icône sans toucher à
+    // sa silhouette ; noir et blanc neutre, pixel art par blocs, fond filtré.
+    void classicFilters()
+    {
+        auto renderer = createCpuRenderer(2);
+        Recipe base = smallRecipe(QStringLiteral("flat"));
+        ThemeEngine engine(createCpuRenderer(2));
+        const IconSlot *slot = findSlot(QStringLiteral("settings"));
+        auto render = [&](const QString &filter, const QString &target) {
+            Recipe r = base;
+            r.params.set(QStringLiteral("filter"), filter);
+            r.params.set(QStringLiteral("filter_target"), target);
+            const ThemeStage st = engine.stage(r);
+            IconFactory f(r, st.palette, &st.analysis, &st.backdrop);
+            return renderer->renderIcons({f.plan(*slot, 128).job}).at(0);
+        };
+        const QImage none = render(QStringLiteral("none"), QStringLiteral("all"));
+        QCOMPARE(filterKeys().size(), qsizetype(12));
+        for (const QString &key : filterKeys()) {
+            if (key == QLatin1String("none"))
+                continue;
+            const QImage img = render(key, QStringLiteral("icons"));
+            QVERIFY2(img != none, qPrintable(key));
+            // Silhouette inchangée hors pixel art (même alpha au centre et aux coins).
+            if (key != QLatin1String("pixel")) {
+                QCOMPARE(qAlpha(img.pixel(1, 1)), qAlpha(none.pixel(1, 1)));
+                QCOMPARE(qAlpha(img.pixel(64, 64)), qAlpha(none.pixel(64, 64)));
+            }
+            QCOMPARE(render(key, QStringLiteral("icons")), img); // déterministe
+        }
+        // Noir et blanc : plaque neutre (R = G = B) là où elle est opaque.
+        const QImage mono = render(QStringLiteral("mono"), QStringLiteral("icons"));
+        const QRgb c = mono.pixel(40, 64);
+        QVERIFY(qAlpha(c) > 250);
+        QVERIFY(std::abs(qRed(c) - qGreen(c)) <= 2 && std::abs(qGreen(c) - qBlue(c)) <= 2);
+        // Pixel art : blocs uniformes (6 % de 128 px ≈ 7,7 px).
+        const QImage pix = render(QStringLiteral("pixel"), QStringLiteral("icons"));
+        QCOMPARE(pix.pixel(48, 60), pix.pixel(49, 60));
+        // Fond seul : le fond de travail est filtré, pas l'icône plate.
+        Recipe wallOnly = base;
+        wallOnly.params.set(QStringLiteral("filter"), QStringLiteral("mono"));
+        wallOnly.params.set(QStringLiteral("filter_target"), QStringLiteral("wall"));
+        const QImage wall = renderer->renderWallpaper(WallpaperFactory(wallOnly).job(QSize(192, 108), {}, nullptr));
+        for (const QPoint pt : {QPoint(10, 10), QPoint(150, 30), QPoint(96, 90)}) {
+            const QRgb w = wall.pixel(pt);
+            QVERIFY2(std::abs(qRed(w) - qGreen(w)) <= 2 && std::abs(qGreen(w) - qBlue(w)) <= 2, "fond noir et blanc");
+        }
+        QVERIFY(!filterActive(wallOnly.params, FilterTarget::Icons));
+        // Filtre sur les deux : le verre lit un fond non filtré (pas de double filtre).
+        Recipe both = smallRecipe(QStringLiteral("liquid"));
+        both.params.set(QStringLiteral("filter"), QStringLiteral("invert"));
+        const ThemeStage st = engine.stage(both);
+        QVERIFY(!st.backdrop.isNull());
+        QVERIFY(st.backdrop != st.working);
+    }
+
     void wallpaperGenerators()
     {
         auto renderer = createCpuRenderer(2);
@@ -273,11 +372,19 @@ private slots:
         QCOMPARE(v.themeId, r.meta.id);
         for (const QString &req : osai::requiredIcons())
             QVERIFY2(v.files.contains(QStringLiteral("icons/%1.png").arg(req)), qPrintable(req));
-        QVERIFY(!v.files.contains(QStringLiteral("icons/SM11.png")));
-        QVERIFY(v.files.contains(QStringLiteral("icons/SM28.png")));
+        // Aucun ancien nom : seuls les SMn affichés par OSAI 22, aucun fichier ignoré.
+        for (const QString &f : v.files)
+            if (f.startsWith(QLatin1String("icons/")))
+                QVERIFY2(osai::readIconKeys().contains(QFileInfo(f).completeBaseName()), qPrintable(f));
+        for (const int n : osai::usedSubmenus())
+            QVERIFY2(v.files.contains(QStringLiteral("icons/SM%1.png").arg(n)), qPrintable(QString::number(n)));
+        for (const char *old : {"SM1", "SM11", "SM14", "SM17", "SM26", "SM27", "SM28"})
+            QVERIFY2(!v.files.contains(QStringLiteral("icons/%1.png").arg(QLatin1String(old))), old);
+        for (const ValidationIssue &i : v.issues)
+            QVERIFY2(i.severity != Severity::Warning, qPrintable(i.message));
         QVERIFY(v.files.contains(QStringLiteral("icons/agent.png")));
         QVERIFY(v.files.contains(QStringLiteral("background/preview.jpg")));
-        QCOMPARE(v.colors.size(), kTokenCount + 1); // 12 jetons + alias onAccent
+        QCOMPARE(v.colors.size(), kTokenCount); // les 12 jetons lus par OSAI, sans alias
         for (auto it = v.colors.constBegin(); it != v.colors.constEnd(); ++it)
             QVERIFY2(color::fromHex(it.value().toString()), qPrintable(it.key()));
         QCOMPARE(b.palette.report.failures(), 0);
@@ -300,7 +407,11 @@ private slots:
         const QString path = dir.filePath(QStringLiteral("foreign.them"));
         QFile f(path);
         QVERIFY(f.open(QIODevice::WriteOnly));
-        f.write(rawZip(validEntries(QStringLiteral("foreign-theme"))));
+        // Thème ancien : sous-menus retirés (SM1, SM14) à côté d'un SMn encore affiché.
+        auto entries = validEntries(QStringLiteral("foreign-theme"), 20, {}, QStringLiteral("osai-desktop"));
+        entries << RawEntry{"icons/SM1.png", pngBytes(64)} << RawEntry{"icons/SM14.png", pngBytes(64)}
+                << RawEntry{"icons/SM2.png", pngBytes(64)};
+        f.write(rawZip(entries));
         f.close();
         QStringList warnings;
         const auto r = importTheme(path, dir.filePath(QStringLiteral("work")), &warnings);
@@ -308,6 +419,27 @@ private slots:
         QCOMPARE(r->meta.id, QStringLiteral("foreign-theme"));
         QVERIFY(r->glyphs.at(QStringLiteral("user")).passthrough);
         QVERIFY(QFileInfo::exists(r->wallpaperFile));
+        QVERIFY(r->glyphs.count(QStringLiteral("SM2")));
+        QVERIFY(!r->glyphs.count(QStringLiteral("SM1")));
+        QVERIFY(!r->glyphs.count(QStringLiteral("SM14")));
+        QVERIFY2(warnings.join(QLatin1Char('\n')).contains(QStringLiteral("icons/SM1.png")), qPrintable(warnings.join(QLatin1Char('|'))));
+    }
+
+    // Mode « compatible OSAI 21 et 22 » : shell_major 21 et cible osai-desktop.
+    void compatManifest()
+    {
+        Recipe r = smallRecipe(QStringLiteral("flat"));
+        Palette pal;
+        QJsonObject m = QJsonDocument::fromJson(themeManifest(r, pal, QStringLiteral("background/background.jpg"),
+                                                              QStringLiteral("background/preview.jpg"))).object();
+        QCOMPARE(m.value(QStringLiteral("shell_major")).toInt(), 22);
+        QCOMPARE(m.value(QStringLiteral("target")).toString(), QStringLiteral("osai"));
+        QVERIFY(!m.value(QStringLiteral("colors")).toObject().contains(QStringLiteral("onAccent")));
+        QVERIFY(r.params.set(QStringLiteral("osai_version"), QStringLiteral("osai21")));
+        m = QJsonDocument::fromJson(themeManifest(r, pal, QStringLiteral("background/background.jpg"),
+                                                  QStringLiteral("background/preview.jpg"))).object();
+        QCOMPARE(m.value(QStringLiteral("shell_major")).toInt(), 21);
+        QCOMPARE(m.value(QStringLiteral("target")).toString(), QStringLiteral("osai-desktop"));
     }
 };
 

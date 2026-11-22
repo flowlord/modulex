@@ -12,4 +12,11 @@ if(WIN32)
     target_link_libraries(ligt PRIVATE dwmapi)
     set_target_properties(ligt PROPERTIES OUTPUT_NAME LIGT)
 endif()
+# Bibliothèques Qt à côté de LIGT.exe : lancement direct depuis <build>/bin.
+ligt_deploy_qt(ligt)
+# Les deux windeployqt écrivent les mêmes DLL dans <build>/bin : ligt-cli est
+# construit (et déployé) d'abord, jamais en même temps.
+if(WIN32 AND LIGT_DEPLOY_QT AND TARGET ligt-cli)
+    add_dependencies(ligt ligt-cli)
+endif()
 install(TARGETS ligt RUNTIME DESTINATION .)

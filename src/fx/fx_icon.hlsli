@@ -367,8 +367,10 @@ FXFN float4 IconShadow(IconGeo g)
     return premul(rgb(U.shadowCol), s);
 }
 
-FXFN float4 IconShade(float2 p)
+FXFN float4 IconShade(float2 p0)
 {
+    /* Pixel art : la plaque entière est échantillonnée par blocs. */
+    float2 p = fx_pixelate(p0, U.filter0.w);
     IconGeo g = IconMakeGeo(p);
     int kind = to_int(U.material.x);
     float4 plate;
@@ -379,6 +381,9 @@ FXFN float4 IconShade(float2 p)
     else plate = MatFlat(g);
     float4 res = IconGlyph(g, plate);
     if (kind == 1) res = blend_over(IconHalo(p), res);
+    /* Filtre classique : l'icône (plaque, pictogramme, éclat), pas son ombre. */
+    if (to_int(U.filter0.x) > 0 && res.w > 1e-5f)
+        res = premul(fx_filter(unpremul(res), U.filter0, U.filterA, U.filterB), res.w);
     res = blend_over(res, IconShadow(g));
     /* Tramage (évite les bandes dans les dégradés du verre). */
     float d = (hash01((uint)p.x, (uint)p.y, (uint)U.canvas.w ^ 0x5bd1e995U) - 0.5f) * U.out0.y * (1.0f / 255.0f);

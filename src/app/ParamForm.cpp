@@ -8,16 +8,34 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLocale>
 #include <QPushButton>
 #include <QSet>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <cmath>
 
 namespace ligt {
 
 namespace {
+QString defaultText(const ParamDesc &d)
+{
+    switch (d.type) {
+    case ParamType::Choice:
+        return d.choices.empty() ? QString() : d.choices[size_t(d.def)].label;
+    case ParamType::Color:
+        return d.defColor;
+    case ParamType::Bool:
+        return d.def != 0.0 ? QStringLiteral("activé") : QStringLiteral("désactivé");
+    case ParamType::Int:
+    case ParamType::Real:
+        return QLocale().toString(d.def, 'g', 6) + (d.unit.isEmpty() ? QString() : QStringLiteral(" ") + d.unit);
+    }
+    return {};
+}
+
 void paintSwatch(QPushButton *b, const Rgba &c)
 {
     const QColor q = color::toQColor(c);
@@ -56,13 +74,30 @@ ParamForm::ParamForm(const QStringList &groups, QWidget *parent) : QWidget(paren
         // largeur des lignes masquées puis réaffichées (lignes écrasées).
         label->setWordWrap(false);
         row.label = label;
-        row.editor = makeEditor(d, row);
-        row.editor->setToolTip(d.help);
-        row.editor->setAccessibleName(d.label);
-        label->setBuddy(row.editor);
-        form->addRow(label, row.editor);
+        QWidget *field = makeEditor(d, row);
+        field->setToolTip(d.help);
+        field->setAccessibleName(d.label);
+        label->setBuddy(field);
+        // Champ + bouton ↺ : chaque réglage revient seul à sa valeur par défaut.
+        auto *cell = new QWidget(box);
+        auto *ch = new QHBoxLayout(cell);
+        ch->setContentsMargins(0, 0, 0, 0);
+        ch->setSpacing(4);
+        ch->addWidget(field, 1);
+        auto *reset = new QToolButton(cell);
+        reset->setText(QStringLiteral("↺"));
+        reset->setAutoRaise(true);
+        reset->setFocusPolicy(Qt::TabFocus);
+        reset->setAccessibleName(QStringLiteral("Réinitialiser « %1 »").arg(d.label));
+        reset->setToolTip(QStringLiteral("Revenir à la valeur par défaut : %1").arg(defaultText(d)));
+        ch->addWidget(reset);
+        row.reset = reset;
+        row.editor = cell;
+        form->addRow(label, cell);
         m_rows.push_back(std::move(row));
     }
+    for (Row &r : m_rows)
+        connect(r.reset, &QToolButton::clicked, this, [this, &r]() { resetRow(r); });
     outer->addStretch(1);
     setValues(ParamValues());
 }
@@ -113,6 +148,7 @@ QWidget *ParamForm::makeEditor(const ParamDesc &d, Row &row)
             const QString hex = color::toHex(color::fromQColor(picked));
             m_values.set(key, hex);
             paintSwatch(btn, m_values.colorValue(key));
+            refreshResetButtons();
             emit valueChanged(key, hex);
         });
         row.load = [btn, key](const ParamValues &v) { paintSwatch(btn, v.colorValue(key)); };
@@ -180,8 +216,28 @@ void ParamForm::setValues(const ParamValues &values)
     refreshVisibility();
 }
 
+void ParamForm::resetRow(Row &row)
+{
+    const QString key = row.desc->key;
+    m_values.reset(key);
+    m_loading = true;
+    if (row.load)
+        row.load(m_values);
+    m_loading = false;
+    refreshVisibility();
+    emit valueChanged(key, m_values.raw(key));
+}
+
+void ParamForm::refreshResetButtons()
+{
+    for (Row &r : m_rows)
+        if (r.reset)
+            r.reset->setEnabled(!m_values.equalsDefault(r.desc->key));
+}
+
 void ParamForm::refreshVisibility()
 {
+    refreshResetButtons();
     QSet<QFormLayout *> touched;
     for (Row &r : m_rows) {
         const bool v = m_values.visible(*r.desc);

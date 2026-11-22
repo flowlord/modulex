@@ -24,6 +24,7 @@ using CancelFn = std::function<bool()>;
 
 struct ThemeStage {
     QImage working;            // fond de travail 960 × 540, sans voile
+    QImage backdrop;           // même fond sans filtre, si le filtre vise aussi les icônes (verre capturé)
     WallpaperAnalysis analysis;
     SolvedPalette palette;
     QString sourceError;       // fond importé illisible

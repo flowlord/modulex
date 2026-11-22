@@ -109,7 +109,15 @@ int main(int argc, char **argv)
             glyph8[size_t(y * S + x)] = v;
             glyph.px[size_t(y * S + x)] = v / 255.0f;
         }
-    for (int material = 0; material < 5; ++material) {
+    // Les cinq matières, puis des filtres classiques (mode, niveaux, blocs).
+    struct IconCase {
+        int material;
+        float filter, levels, block;
+    };
+    const IconCase cases[] = {{0, 0, 0, 0}, {1, 0, 0, 0}, {2, 0, 0, 0}, {3, 0, 0, 0}, {4, 0, 0, 0},
+                              {2, 4, 0, 0}, {1, 9, 4, 0}, {0, 10, 0, 8}, {3, 11, 0, 0}, {4, 3, 0, 0}};
+    for (const IconCase &ic : cases) {
+        const int material = ic.material;
         fx::IconParams u{};
         u.canvas = {float(S), 1.0f / S, 1.0f, 7.0f};
         u.shape = {0.0f, 40.0f, 10.0f, 5.0f};
@@ -131,6 +139,9 @@ int main(int argc, char **argv)
         u.shadowCol = {0.02f, 0.03f, 0.06f, 1.0f};
         u.backdrop0 = {1.0f / S, 1.0f / S, 0.0f, 0.0f};
         u.out0 = {1.0f, 0.0f, 0.0f, 0.0f}; // sans tramage : comparaison exacte
+        u.filter0 = {ic.filter, 0.9f, ic.levels, ic.block};
+        u.filterA = {0.11f, 0.10f, 0.31f, 1.0f};
+        u.filterB = {1.0f, 0.69f, 0.48f, 1.0f};
         std::vector<unsigned char> rgba(4 * 4 * 4, 0);
         for (int i = 0; i < 16; ++i) {
             rgba[size_t(i * 4)] = 51;
@@ -163,11 +174,12 @@ int main(int argc, char **argv)
                 o[0] = b8(c.x); o[1] = b8(c.y); o[2] = b8(c.z); o[3] = b8(c.w);
             }
         char name[64];
-        std::snprintf(name, sizeof name, "icône matière %d", material);
+        std::snprintf(name, sizeof name, "icône matière %d, filtre %d", material, int(ic.filter));
         failures += compare(name, gpuOut, cpuOut, 3);
     }
-    // --- fond : aurore générée ---
-    {
+    // --- fond : aurore générée, sans filtre, en sépia puis en pixel art ---
+    const float wallFilters[][3] = {{0, 0, 0}, {2, 1, 0}, {10, 1, 6}};
+    for (const auto &wf : wallFilters) {
         const int W = 320, H = 180;
         fx::WallParams w{};
         w.size = {float(W), float(H), 1.0f / W, 1.0f / H};
@@ -180,6 +192,7 @@ int main(int argc, char **argv)
         w.genD = {0.1f, 0.8f, 0.6f, 0.85f};
         w.gen0 = {35.0f, 1.0f, 3.0f, 0.8f};
         w.out0 = {1.0f, 0.0f, 0.0f, 0.0f};
+        w.filter0 = {wf[0], wf[1], 4.0f, wf[2]};
         std::vector<unsigned char> gpuOut(size_t(W * H * 4)), cpuOut(size_t(W * H * 4));
         if (!engine.renderWallpaper(w, nullptr, W, H, gpuOut.data(), W * 4, &err)) {
             std::printf("renderWallpaper : %s\n", err.c_str());
@@ -195,7 +208,9 @@ int main(int argc, char **argv)
             }
         // Le GPU écrit alpha = 1 (0xff) : seules les couleurs sont comparées.
         for (size_t i = 3; i < gpuOut.size(); i += 4) gpuOut[i] = 255;
-        failures += compare("fond aurore", gpuOut, cpuOut, 3);
+        char name[64];
+        std::snprintf(name, sizeof name, "fond aurore, filtre %d", int(wf[0]));
+        failures += compare(name, gpuOut, cpuOut, 3);
     }
     std::printf(failures ? "ÉCHEC de la parité GPU/CPU\n" : "Parité GPU/CPU : OK\n");
     return failures ? 1 : 0;

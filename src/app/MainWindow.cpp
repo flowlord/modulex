@@ -4,6 +4,7 @@
 #include "OsaiFormat.h"
 #include "PalettePanel.h"
 #include "ParamForm.h"
+#include "Randomizer.h"
 #include "PreviewComposer.h"
 #include "PreviewView.h"
 #include "ThemePackage.h"
@@ -33,6 +34,7 @@
 #include <QPlainTextEdit>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QRegularExpressionValidator>
 #include <QScrollArea>
 #include <QSettings>
@@ -251,11 +253,57 @@ void MainWindow::buildUi()
         statusBar()->showMessage(QStringLiteral("Bloc « colors » copié."), 4000);
     });
 
-    // --- Effets : forme, matière, lumière, pictogramme, ombre ---
-    auto *fxForm = new ParamForm({QStringLiteral("Forme"), QStringLiteral("Matière"), QStringLiteral("Lumière"),
-                                  QStringLiteral("Pictogramme"), QStringLiteral("Ombre")});
+    // --- Effets : forme, matière, lumière, pictogramme, ombre, filtres ---
+    auto *fxTab = new QWidget;
+    auto *fv = new QVBoxLayout(fxTab);
+    auto *fxBar = new QHBoxLayout;
+    auto *randomBtn = new QPushButton(QStringLiteral("🎲 Aléatoire"));
+    randomBtn->setToolTip(QStringLiteral("Tire au hasard une combinaison harmonieuse de forme, matière, lumière, "
+                                         "pictogramme, ombre et filtre (Ctrl+R). Couleurs, fond et export sont conservés."));
+    randomBtn->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
+    auto *resetFx = new QPushButton(QStringLiteral("↺ Tout réinitialiser"));
+    resetFx->setToolTip(QStringLiteral("Remet tous les réglages d'effets à leur valeur par défaut."));
+    m_undoFx = new QPushButton(QStringLiteral("Annuler"));
+    m_undoFx->setToolTip(QStringLiteral("Revient aux effets précédents (avant un tirage ou une réinitialisation)."));
+    m_undoFx->setEnabled(false);
+    fxBar->addWidget(randomBtn);
+    fxBar->addWidget(resetFx);
+    fxBar->addWidget(m_undoFx);
+    fxBar->addStretch(1);
+    fv->addLayout(fxBar);
+    auto *fxForm = new ParamForm(effectGroups());
     m_forms.push_back(fxForm);
-    tabs->addTab(scrollable(fxForm), QStringLiteral("Effets"));
+    fv->addWidget(fxForm);
+    tabs->addTab(scrollable(fxTab), QStringLiteral("Effets"));
+    auto applyEffects = [this](const ParamValues &next, const QString &message) {
+        m_fxHistory.push_back(m_recipe.params);
+        if (m_fxHistory.size() > 30)
+            m_fxHistory.erase(m_fxHistory.begin());
+        m_undoFx->setEnabled(true);
+        m_recipe.params = next;
+        refreshForms();
+        changed();
+        statusBar()->showMessage(message, 5000);
+    };
+    connect(randomBtn, &QPushButton::clicked, this, [applyEffects, this]() {
+        const quint64 seed = QRandomGenerator::global()->generate64();
+        const ParamValues next = randomizeEffects(m_recipe.params, seed);
+        applyEffects(next, QStringLiteral("Effets tirés au hasard : %1, forme %2 (graine %3).")
+                               .arg(next.choice(QStringLiteral("material")), next.choice(QStringLiteral("shape")))
+                               .arg(seed));
+    });
+    connect(resetFx, &QPushButton::clicked, this, [applyEffects, this]() {
+        applyEffects(resetGroups(m_recipe.params, effectGroups()), QStringLiteral("Effets réinitialisés."));
+    });
+    connect(m_undoFx, &QPushButton::clicked, this, [this]() {
+        if (m_fxHistory.empty())
+            return;
+        m_recipe.params = m_fxHistory.back();
+        m_fxHistory.pop_back();
+        m_undoFx->setEnabled(!m_fxHistory.empty());
+        refreshForms();
+        changed();
+    });
 
     // --- Icônes ---
     m_icons = new IconsPanel;
@@ -283,10 +331,13 @@ void MainWindow::buildUi()
     exportBtn->setDefault(true);
     connect(exportBtn, &QPushButton::clicked, this, &MainWindow::exportTheme);
     ev->addWidget(exportBtn);
-    auto *target = new QLabel(QStringLiteral("Cible : OSAI 22 — format .them 2, shell_major %1, cible « %2 ». "
-                                             "Chaque paquet est validé selon les règles du ThemeManager d'OSAI avant écriture.")
+    auto *target = new QLabel(QStringLiteral("Cible : OSAI 22.0.0 — format .them 2, shell_major %1 et cible « %2 » "
+                                             "(ou %3 et « %4 » en mode compatible OSAI 21). Chaque paquet est validé selon les "
+                                             "règles du ThemeManager d'OSAI 22 avant écriture ; aucun ancien nom de fichier n'est inclus.")
                                   .arg(osai::kShellMajor)
-                                  .arg(QString::fromLatin1(osai::kTarget)));
+                                  .arg(QString::fromLatin1(osai::kTarget))
+                                  .arg(osai::kCompatShellMajor)
+                                  .arg(QString::fromLatin1(osai::kCompatTarget)));
     target->setWordWrap(true);
     ev->addWidget(target);
     m_exportLog = new QPlainTextEdit;

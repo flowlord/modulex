@@ -1,5 +1,7 @@
 #include "IconFactory.h"
 
+#include "Filters.h"
+
 #include "CpuKernels.h"
 #include "Xmb.h"
 
@@ -88,11 +90,14 @@ float shapeSD(int kind, float x, float y, float h, float r, float n)
 
 } // namespace
 
-IconFactory::IconFactory(const Recipe &recipe, const SolvedPalette &palette, const WallpaperAnalysis *wallpaper)
+IconFactory::IconFactory(const Recipe &recipe, const SolvedPalette &palette, const WallpaperAnalysis *wallpaper,
+                         const QImage *backdropSource)
     : m_recipe(recipe), m_palette(palette), m_wall(wallpaper && wallpaper->valid ? wallpaper : nullptr)
 {
+    if (m_wall)
+        m_backdropImage = backdropSource && !backdropSource->isNull() ? backdropSource : &m_wall->working;
     if (m_wall) {
-        const QImage &w = m_wall->working;
+        const QImage &w = *m_backdropImage;
         m_rowMeans.resize(size_t(w.height()));
         for (int y = 0; y < w.height(); ++y) {
             const QRgb *line = reinterpret_cast<const QRgb *>(w.constScanLine(y));
@@ -159,7 +164,7 @@ QByteArray IconFactory::fingerprint(const IconSlot &slot, int size) const
         h.addData(QByteArray::number(QFileInfo(g.file).lastModified().toMSecsSinceEpoch()));
     h.addData(slot.key.toUtf8());
     h.addData(QByteArray::number(size));
-    h.addData(QByteArray::number(m_wall ? qulonglong(m_wall->working.cacheKey()) : 0ULL));
+    h.addData(QByteArray::number(m_wall ? qulonglong(m_backdropImage->cacheKey()) : 0ULL));
     return h.result();
 }
 
@@ -176,7 +181,7 @@ QImage IconFactory::captureBackdrop(const QRectF &boxNorm, bool horizontal, floa
     // (la réfraction lit au-delà du bord de la plaque).
     constexpr int B = 128;
     constexpr float pad = 0.25f;
-    const QImage &w = m_wall->working;
+    const QImage &w = *m_backdropImage;
     std::vector<Rgba> cols;
     if (!horizontal) {
         // Icônes de liste : moyenne verticale sur la zone des entrées.
@@ -267,6 +272,11 @@ IconPlan IconFactory::plan(const IconSlot &slot, int size)
     const float le = float(p.real(QStringLiteral("light_elevation"))) * kPi / 180.0f;
     u.light = {std::sin(la), -std::cos(la), std::sin(le), std::cos(le)};
     u.out0 = {1.0f, 1.0f, 0.0f, 0.0f};
+    // Filtre classique : pixel art relatif au côté de l'icône.
+    const FilterSpec filter = filterSpec(p, FilterTarget::Icons, S);
+    u.filter0 = filter.f0;
+    u.filterA = filter.dark;
+    u.filterB = filter.light;
 
     // ---- fond derrière l'icône (sur l'écran d'OSAI) ----
     const XmbGeometry ref = XmbGeometry::forSize(QSizeF(1920, 1080));

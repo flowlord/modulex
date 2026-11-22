@@ -51,7 +51,9 @@ public:
     bool set(const QString &key, const QVariant &value, QString *error = nullptr);
     bool setFromText(const QString &key, const QString &text, QString *error = nullptr);
     void reset(const QString &key);
-    bool isDefault(const QString &key) const;
+    bool isDefault(const QString &key) const;      // jamais réglé explicitement
+    bool equalsDefault(const QString &key) const;  // valeur effective égale au défaut
+    static QVariant defaultValue(const ParamDesc &d);
     bool visible(const ParamDesc &d) const;
 
     QJsonObject toJson() const; // seulement les valeurs différentes du défaut

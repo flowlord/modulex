@@ -5,6 +5,12 @@ function(ligt_add_test name)
     target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME ${name} COMMAND ${name})
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 600)
+    # Windows : DLL de Qt (dont Qt6Test) trouvées sans modifier le PATH du poste.
+    if(WIN32 AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.22)
+        ligt_qt_bin_dir(qt_bin)
+        file(TO_NATIVE_PATH "${qt_bin}" qt_bin)
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${qt_bin}")
+    endif()
 endfunction()
 
 ligt_add_test(tst_core tst_core.cpp)
@@ -39,8 +45,20 @@ if(LIGT_OSAI_SRC)
         ${LIGT_OSAI_SRC}/src/backend/ThemeManager.cpp
         ${LIGT_OSAI_SRC}/src/backend/CommandRunner.cpp)
     target_include_directories(tst_osai_acceptance PRIVATE ${LIGT_OSAI_SRC}/src ${LIGT_OSAI_SRC}/src/backend)
+    # Version d'OSAI lue dans le kit, comme le fait son CMakeLists (OSAI 22 :
+    # ThemeManager accepte shell_major 15 à OSAI_VERSION_MAJOR).
+    file(STRINGS "${LIGT_OSAI_SRC}/CMakeLists.txt" _osai_project REGEX "^[ \t]*VERSION[ \t]+[0-9]+\\.[0-9]+")
+    if(_osai_project MATCHES "VERSION[ \t]+(([0-9]+)\\.[0-9]+\\.[0-9]+)")
+        set(LIGT_OSAI_VERSION "${CMAKE_MATCH_1}")
+        set(LIGT_OSAI_VERSION_MAJOR "${CMAKE_MATCH_2}")
+    else()
+        set(LIGT_OSAI_VERSION "22.0.0")
+        set(LIGT_OSAI_VERSION_MAJOR 22)
+    endif()
+    target_compile_definitions(tst_osai_acceptance PRIVATE OSAI_VERSION="${LIGT_OSAI_VERSION}"
+                               OSAI_VERSION_MAJOR=${LIGT_OSAI_VERSION_MAJOR})
     # Code d'OSAI compilé tel quel : ses avertissements ne sont pas les nôtres.
     set_source_files_properties(${LIGT_OSAI_SRC}/src/backend/ThemeManager.cpp ${LIGT_OSAI_SRC}/src/backend/CommandRunner.cpp
         PROPERTIES COMPILE_OPTIONS "-w")
-    message(STATUS "LIGT : test d'acceptation OSAI 22 avec ${LIGT_OSAI_SRC}")
+    message(STATUS "LIGT : test d'acceptation OSAI ${LIGT_OSAI_VERSION} avec ${LIGT_OSAI_SRC}")
 endif()

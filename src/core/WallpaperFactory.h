@@ -25,7 +25,9 @@ public:
     // Source effectivement utilisée (« image » sans fichier : aurore).
     QString sourceMode() const;
     // Paramètres du noyau pour une sortie de taille « size ». scrim nul : sans voile.
-    WallJob job(const QSize &size, const QImage &cropped, const ScrimSpec *scrim) const;
+    // applyFilter = false : sans le filtre classique (fond vu à travers le verre
+    // quand le filtre vise aussi les icônes).
+    WallJob job(const QSize &size, const QImage &cropped, const ScrimSpec *scrim, bool applyFilter = true) const;
 
 private:
     const Recipe &m_recipe;

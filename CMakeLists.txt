@@ -8,7 +8,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(LIGT
-    VERSION 2.0.0
+    VERSION 2.1.0
     DESCRIPTION "Logiciel Interne Générateur de Thèmes OSAI (ex-Modulex)"
     LANGUAGES CXX)
 
@@ -37,11 +37,14 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 include(cmake/LigtCompilerFlags.cmake)
+include(cmake/LigtQt.cmake)
 
 # Tous les exécutables dans <build>/bin : chemins identiques sous Windows et
 # ailleurs (CI, script de paquet), quelle que soit la version de Qt.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
+# Windows : Qt MSVC trouvé automatiquement sous C:/Qt si besoin (voir LigtQt.cmake).
+ligt_find_qt()
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Svg Concurrent)
 if(LIGT_BUILD_APP)
     find_package(Qt6 REQUIRED COMPONENTS Widgets)

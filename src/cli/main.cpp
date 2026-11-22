@@ -1,9 +1,11 @@
 // ligt-cli — LIGT en ligne de commande : construction de Them, validation
 // selon OSAI 22, aperçus, palettes et icônes. Même moteur que l'application.
 #include "IconSlots.h"
+#include "OsaiFormat.h"
 #include "PaletteSolver.h"
 #include "Params.h"
 #include "PreviewComposer.h"
+#include "Randomizer.h"
 #include "Recipe.h"
 #include "RendererFactory.h"
 #include "ThemeEngine.h"
@@ -53,6 +55,16 @@ std::optional<Recipe> loadRecipe(const QCommandLineParser &p, const QString &pat
         r = *loaded;
         for (const QString &w : warnings)
             err() << "Attention : " << w << Qt::endl;
+    }
+    // Effets tirés au hasard (bouton « Aléatoire ») avant les --set, qui priment.
+    if (p.isSet(QStringLiteral("random-effects"))) {
+        bool ok = false;
+        const quint64 seed = p.value(QStringLiteral("random-effects")).toULongLong(&ok);
+        if (!ok) {
+            err() << "Graine invalide pour --random-effects : " << p.value(QStringLiteral("random-effects")) << Qt::endl;
+            return std::nullopt;
+        }
+        r.params = randomizeEffects(r.params, seed);
     }
     for (const QString &kv : p.values(QStringLiteral("set"))) {
         const int eq = kv.indexOf(QLatin1Char('='));
@@ -163,6 +175,10 @@ int main(int argc, char **argv)
     p.addPositionalArgument(QStringLiteral("entrée"), QStringLiteral("projet .ligt.json ou paquet .them"));
     p.addOption({{QStringLiteral("o"), QStringLiteral("output")}, QStringLiteral("Fichier ou dossier de sortie."), QStringLiteral("chemin")});
     p.addOption({QStringLiteral("set"), QStringLiteral("Réglage clé=valeur (répétable ; id, name, author, wallpaper, logo, pin.<jeton>)."), QStringLiteral("clé=valeur")});
+    p.addOption({QStringLiteral("random-effects"),
+                 QStringLiteral("Effets tirés au hasard (forme, matière, lumière, pictogramme, ombre, filtre), comme le bouton "
+                                "« Aléatoire » : même graine, même résultat. Les --set s'appliquent ensuite."),
+                 QStringLiteral("graine")});
     p.addOption({QStringLiteral("scene"), QStringLiteral("Scène d'aperçu : settings, power, user, dialog, notifications, gallery, icons, legibility."), QStringLiteral("scène"), QStringLiteral("settings")});
     p.addOption({QStringLiteral("size"), QStringLiteral("Définition de l'aperçu, ex. 1920x1080."), QStringLiteral("LxH"), QStringLiteral("1280x720")});
     p.addOption({QStringLiteral("renderer"), QStringLiteral("auto (GPU haute performance), eco, warp ou cpu."), QStringLiteral("moteur"), QStringLiteral("auto")});
@@ -234,7 +250,9 @@ int main(int argc, char **argv)
     if (cmd == QLatin1String("info")) {
         const RendererInfo i = engine.rendererInfo();
         out() << "LIGT " << LIGT_VERSION << Qt::endl << "Rendu : " << i.name << (i.gpu ? " (GPU)" : "") << Qt::endl;
-        out() << "Cible : OSAI 22 — format .them 2, shell_major 21" << Qt::endl;
+        out() << "Cible : OSAI " << osai::kShellMajor << " — format .them 2, shell_major " << osai::kShellMajor
+              << ", cible " << osai::kTarget << " (compatible OSAI 21 : shell_major " << osai::kCompatShellMajor << ", cible "
+              << osai::kCompatTarget << ")" << Qt::endl;
         const QString font = previewFontFamily();
         // Faces intégrées servant les graisses du QML d'OSAI (normal, DemiBold,
         // Bold), vérifiées sur les fichiers : « Regular / Medium / Bold ».

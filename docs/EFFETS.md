@@ -45,3 +45,48 @@ Dégradé (avec halo derrière la sélection du XMB), aurore, métal liquide agr
 et bulles de verre, dans une teinte réglable (264° : bleu d’OSAI). Réglages
 d’image : luminosité (en lumière linéaire), contraste, saturation, teinte,
 vignette, grain ; tramage systématique contre les bandes.
+
+## Filtres classiques
+
+Famille de filtres classiques, en remplacement des filtres de l’ancien Modulex
+(son code n’était pas disponible : liste à ajuster si besoin). Appliqués après les effets, en image fixe, sur les icônes, le fond ou les
+deux, avec une intensité de 0 à 100 % :
+
+| Filtre | Rendu |
+|---|---|
+| Noir et blanc | Luminance, contraste légèrement relevé. |
+| Sépia | Matrice sépia classique. |
+| Vintage | Couleurs passées, noirs relevés, lumières chaudes et ombres froides. |
+| Duotone | Ombres et lumières dans deux couleurs choisies (indigo et pêche par défaut, opposées). |
+| Pastel | Plus clair, moins saturé. |
+| Éclatant | Saturation et contraste renforcés. |
+| Froid, Chaud | Température de couleur. |
+| Postérisation | 2 à 8 niveaux par couleur, en aplats. |
+| Pixel art | Échantillonnage par blocs (côté en % de l’icône ; quart de % de la hauteur du fond). |
+| Négatif | Couleurs inversées. |
+
+Le filtre du fond est appliqué **avant** l’analyse du fond : les couleurs
+opposées, les contrastes mesurés et le voile de lisibilité sont calculés sur le
+fond filtré (un négatif bascule ainsi le thème en clair). Le voile est appliqué
+après le filtre et sans blocs : la lisibilité reste garantie. L’ombre portée des
+icônes n’est pas filtrée. Quand le filtre vise les icônes **et** le fond, le
+verre capturé lit le fond non filtré, que le filtre de l’icône transforme
+ensuite : le fond vu à travers le verre n’est jamais filtré deux fois.
+
+Le même code (`fx_filter`, `fx_pixelate` dans `src/fx/fx_common.hlsli`)
+s’exécute sur le GPU et dans le rendu CPU de référence ; la parité
+Direct3D 11 / CPU est vérifiée avec et sans filtre.
+
+## Aléatoire et réinitialisation
+
+**🎲 Aléatoire** (section Effets, Ctrl+R ; `--random-effects <graine>` en ligne
+de commande) tire une combinaison de forme, matière, lumière, pictogramme,
+ombre et filtre dans des plages choisies pour rester harmonieuses : lumière
+toujours venue du haut, pictogramme toujours lisible (styles encre, gravé ou
+relief, encre opposée automatique), filtre dans 40 % des cas, sur les icônes
+seulement. Les couleurs, le fond, l’export et le mode du verre sont conservés.
+Le tirage ne dépend que de la graine (même graine, même résultat sur toutes les
+machines). **Annuler** revient aux effets précédents ; **Tout réinitialiser**
+remet la section à ses valeurs par défaut ; le bouton **↺** de chaque réglage le
+remet seul à sa valeur par défaut (il est grisé tant que le réglage n’a pas
+changé).

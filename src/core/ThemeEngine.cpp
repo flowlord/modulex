@@ -1,5 +1,7 @@
 #include "ThemeEngine.h"
 
+#include "Filters.h"
+
 #include "WallpaperFactory.h"
 
 #include <QCryptographicHash>
@@ -75,7 +77,7 @@ ThemeStage ThemeEngine::stage(const Recipe &recipe)
 {
     const WallpaperFactory wf(recipe);
     const bool image = wf.sourceMode() == QLatin1String("image");
-    const QByteArray wallKey = sha1(groupJson(recipe.params, {QStringLiteral("Fond d'écran")}) + '|'
+    const QByteArray wallKey = sha1(groupJson(recipe.params, {QStringLiteral("Fond d'écran"), QStringLiteral("Filtres")}) + '|'
                                     + recipe.params.choice(QStringLiteral("polarity")).toUtf8() + '|'
                                     + (image ? fileStamp(recipe.wallpaperFile) : QByteArray()));
     QByteArray pins;
@@ -97,6 +99,7 @@ ThemeStage ThemeEngine::stage(const Recipe &recipe)
         }
     if (same) {
         st.working = same->working;
+        st.backdrop = same->backdrop;
         st.analysis = same->analysis;
         st.sourceError = same->sourceError;
     } else {
@@ -106,6 +109,10 @@ ThemeStage ThemeEngine::stage(const Recipe &recipe)
         const WallJob job = wf.job(QSize(960, 540), source, nullptr);
         st.working = m_renderer->renderWallpaper(job);
         st.analysis = analyzeWallpaper(st.working);
+        // Filtre sur le fond ET les icônes : le verre lit le fond non filtré, que
+        // le filtre de l'icône transforme ensuite (sinon appliqué deux fois).
+        if (filterActive(recipe.params, FilterTarget::Wallpaper) && filterActive(recipe.params, FilterTarget::Icons))
+            st.backdrop = m_renderer->renderWallpaper(wf.job(QSize(960, 540), source, nullptr, false));
     }
     st.palette = solvePalette(recipe.paletteSettings(), &st.analysis);
     if (m_stages.size() > 16)
@@ -150,7 +157,7 @@ std::map<QString, QImage> ThemeEngine::icons(const Recipe &recipe, const ThemeSt
                                              std::map<QString, IconPlan> *plans, const CancelFn &cancel)
 {
     std::map<QString, QImage> out;
-    IconFactory factory(recipe, stage.palette, &stage.analysis);
+    IconFactory factory(recipe, stage.palette, &stage.analysis, &stage.backdrop);
     const QByteArray common = sha1(groupJson(recipe.params, {QStringLiteral("Forme"), QStringLiteral("Matière"), QStringLiteral("Lumière"),
                                                               QStringLiteral("Pictogramme"), QStringLiteral("Ombre")})
                                    + stage.wallpaperKey);
