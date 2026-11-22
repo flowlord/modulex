@@ -46,6 +46,31 @@ Environnement : Ubuntu 24.04, GCC 13.3, Qt 6.4.2, rendu CPU de référence.
   tri naturel des versions 6.12 > 6.9 > 6.8, message d’erreur MinGW/absent) ;
   le déploiement `windeployqt` après construction est vérifié par la CI Windows.
 
+### Windows (GitHub Actions, windows-2022, MSVC, Qt 6.8.3)
+
+Exécution n° 7 (`357e372`) : https://github.com/flowlord/modulex/actions/runs/45045993465
+
+- Configuration avec `LigtQt.cmake`, construction MSVC, `tst_core`,
+  `tst_package` et `tst_d3d11_parity_warp` : réussite.
+- **Parité Direct3D 11 (WARP) / CPU avec les filtres** : 10 icônes (5 matières,
+  duotone, postérisation, pixel art, négatif, vintage) et 3 fonds (sans filtre,
+  sépia, pixel art), écart maximal 1/255.
+- Them d'exemple `metal-studio` : `shell_major` 22, cible `osai`, **45 fichiers**
+  (51 avant : les anciens `SMn` ont disparu), conforme, 0 avertissement.
+- Paquet `LIGT-2.1.0-windows-x64.zip` (37,1 Mo) autonome : réussite.
+
+Exécution n° 8 (`80c56e9`) : https://github.com/flowlord/modulex/actions/runs/45046776264
+
+- **0 avertissement MSVC** (noms masqués corrigés).
+- **`LIGT.exe` lancé depuis `build/windows-release/bin` sans Qt dans le
+  `PATH`** : DLL et plugins copiés par `windeployqt` après la construction
+  présents, test de fumée réussi — le cas du double-clic.
+- L'envoi des artefacts reste bloqué par le quota de stockage du compte
+  GitHub (sans effet sur la construction).
+
+Non vérifié : Qt 6.12 (la CI utilise Qt 6.8.3 LTS), carte graphique réelle,
+affichage dans une vraie session OSAI.
+
 # Validation LIGT 2.0.0 (20 novembre 2026)
 
 ## Exécuté
