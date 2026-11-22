@@ -29,9 +29,9 @@ struct Img1 {
 
 struct IconRef {
     IconParams U{};
-    const Img1 *g = nullptr, *s = nullptr;
-    float GlyphSharp(float2 p) { return g->sample(p); }
-    float GlyphSoft(float2 p) { return s->sample(p); }
+    const Img1 *glyphImg = nullptr, *softImg = nullptr;
+    float GlyphSharp(float2 p) { return glyphImg->sample(p); }
+    float GlyphSoft(float2 p) { return softImg->sample(p); }
     float4 Backdrop(float2) { return float4(0.2f, 0.3f, 0.5f, 1.0f); }
 #include "fx_icon.hlsli"
 };
@@ -165,8 +165,8 @@ int main(int argc, char **argv)
         fx::Img1 soft = blur(glyph, 2.5f);
         fx::IconRef k;
         k.U = u;
-        k.g = &glyph;
-        k.s = &soft;
+        k.glyphImg = &glyph;
+        k.softImg = &soft;
         for (int y = 0; y < S; ++y)
             for (int x = 0; x < S; ++x) {
                 const fx::float4 c = k.IconOutput(k.IconShade(fx::float2(x + 0.5f, y + 0.5f)));

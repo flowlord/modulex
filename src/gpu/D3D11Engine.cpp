@@ -261,11 +261,11 @@ struct D3D11Engine::Impl {
 
     bool createConstantBuffer(UINT size, ComPtr<ID3D11Buffer> *buf, std::string *error)
     {
-        D3D11_BUFFER_DESC d{};
-        d.ByteWidth = size;
-        d.Usage = D3D11_USAGE_DEFAULT;
-        d.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-        const HRESULT hr = device->CreateBuffer(&d, nullptr, buf->GetAddressOf());
+        D3D11_BUFFER_DESC desc{};
+        desc.ByteWidth = size;
+        desc.Usage = D3D11_USAGE_DEFAULT;
+        desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        const HRESULT hr = device->CreateBuffer(&desc, nullptr, buf->GetAddressOf());
         return SUCCEEDED(hr) || fail(error, "CreateBuffer (constantes)", hr);
     }
 
@@ -323,39 +323,39 @@ struct D3D11Engine::Impl {
         t.kind = kind;
         t.w = w;
         t.h = h;
-        D3D11_TEXTURE2D_DESC d{};
-        d.Width = w;
-        d.Height = h;
-        d.MipLevels = d.ArraySize = 1;
-        d.SampleDesc.Count = 1;
-        d.Usage = D3D11_USAGE_DEFAULT;
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = w;
+        desc.Height = h;
+        desc.MipLevels = desc.ArraySize = 1;
+        desc.SampleDesc.Count = 1;
+        desc.Usage = D3D11_USAGE_DEFAULT;
         switch (kind) {
         case Kind::Glyph:
-            d.Format = DXGI_FORMAT_R8_UNORM;
-            d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            desc.Format = DXGI_FORMAT_R8_UNORM;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
             break;
         case Kind::Float:
-            d.Format = DXGI_FORMAT_R32_FLOAT;
-            d.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
+            desc.Format = DXGI_FORMAT_R32_FLOAT;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
             break;
         case Kind::Rgba:
-            d.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-            d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
             break;
         case Kind::Out:
-            d.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-            d.BindFlags = D3D11_BIND_UNORDERED_ACCESS;
+            desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            desc.BindFlags = D3D11_BIND_UNORDERED_ACCESS;
             break;
         case Kind::Staging:
-            d.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-            d.Usage = D3D11_USAGE_STAGING;
-            d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+            desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+            desc.Usage = D3D11_USAGE_STAGING;
+            desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
             break;
         }
-        HRESULT hr = device->CreateTexture2D(&d, nullptr, &t.tex);
-        if (SUCCEEDED(hr) && (d.BindFlags & D3D11_BIND_SHADER_RESOURCE))
+        HRESULT hr = device->CreateTexture2D(&desc, nullptr, &t.tex);
+        if (SUCCEEDED(hr) && (desc.BindFlags & D3D11_BIND_SHADER_RESOURCE))
             hr = device->CreateShaderResourceView(t.tex.Get(), nullptr, &t.srv);
-        if (SUCCEEDED(hr) && (d.BindFlags & D3D11_BIND_UNORDERED_ACCESS))
+        if (SUCCEEDED(hr) && (desc.BindFlags & D3D11_BIND_UNORDERED_ACCESS))
             hr = device->CreateUnorderedAccessView(t.tex.Get(), nullptr, &t.uav);
         if (FAILED(hr)) {
             fail(error, "Allocation d'une texture GPU", hr);

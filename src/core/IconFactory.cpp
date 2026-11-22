@@ -356,8 +356,8 @@ IconPlan IconFactory::plan(const IconSlot &slot, int size)
             float best = -1.0f, bx = cx, by = cy - h, tx = 1, ty = 0;
             fx::float3 bestCol(1, 1, 1);
             const float inset = 2.0f * S / float(slot.displaySize);
-            for (int k = 0; k < 24; ++k) {
-                const float a = (k / 24.0f) * 2.0f * kPi;
+            for (int step = 0; step < 24; ++step) {
+                const float a = (step / 24.0f) * 2.0f * kPi;
                 const float dx = std::sin(a), dy = -std::cos(a);
                 float lo = 0.0f, hi = h * 1.6f;
                 for (int it = 0; it < 24; ++it) {

@@ -43,6 +43,14 @@ jobs:
       # hors écran.
       - name: Test de fumée de l'application (WARP)
         run: |
+          # Sans le Qt de la CI : LIGT.exe doit se lancer avec les seules DLL copiées
+          # dans <build>/bin par windeployqt après la construction (double-clic).
+          $env:QT_PLUGIN_PATH = $null
+          $env:QML2_IMPORT_PATH = $null
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not $_.StartsWith($env:QT_ROOT_DIR) }) -join ';'
+          foreach ($f in 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6Svg.dll', 'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
+            if (-not (Test-Path "./build/windows-release/bin/$f")) { throw "$f absent de build/windows-release/bin (windeployqt)" }
+          }
           # Application graphique : PowerShell n'attend pas sa fin sans Start-Process -Wait.
           $p = Start-Process -FilePath ./build/windows-release/bin/LIGT.exe -ArgumentList '--renderer', 'warp', '--smoke-test', 'ligt-fumee.png' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "LIGT.exe : code de sortie $($p.ExitCode)" }
