@@ -79,6 +79,24 @@ tous les réglages (`ligt-cli params`), plus `id`, `name`, `author`, `wallpaper`
 fichier à ouvrir ; `LIGT.exe --smoke-test capture.png` rend un aperçu, capture
 la fenêtre et chaque onglet, puis quitte (utilisé par la CI).
 
+**Lot de fonds « new_back ».** `tools/themes-new-back.ps1` construit un Them pour
+chacun des 30 fonds du lot, avec des réglages accordés au style de chaque image
+(métal, verres, aplats, filtres, couleurs) ; Madora reçoit un thème métallique
+très brillant (chrome argent plein, éclat et liseré au maximum) :
+
+```bat
+pwsh tools\themes-new-back.ps1 -Wallpapers D:\Fonds\new_back
+pwsh tools\themes-new-back.ps1 -Wallpapers D:\Fonds\new_back -Only madora,bloom -Preview
+pwsh tools\themes-new-back.ps1 -DryRun
+```
+
+Les Them, rapports et aperçus sont écrits dans `out\new-back\`. La définition du
+fond suit les dimensions réelles des originaux (`-BgSize` pour l’imposer).
+`-DryRun` affiche les commandes `ligt-cli` sans rien construire. Les originaux
+de 15360 px dépassent la limite d’allocation d’image de Qt : le script relève
+`QT_IMAGEIO_MAXALLOC` et refuse tout Them dont le fond n’a pas pu être lu
+(`ligt-cli` le remplacerait sinon par l’aurore de secours, sans échouer).
+
 ## Construire (Windows)
 
 Prérequis : Visual Studio 2022 ou 2026 (C++), CMake ≥ 3.21, Ninja, Qt ≥ 6.5 en

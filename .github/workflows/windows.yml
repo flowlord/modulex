@@ -70,6 +70,36 @@ jobs:
           & $cli validate metal-studio.them
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Script des Them new_back (fonds de test, WARP)
+        run: |
+          # Fonds de test (images de la documentation) : le script trouve les fonds,
+          # construit et valide les Them sous PowerShell 7 et Windows PowerShell 5.1
+          # (nom accentué intact), et échoue quand un fond manque.
+          $cli = (Resolve-Path ./build/windows-release/bin/ligt-cli.exe).Path
+          New-Item -ItemType Directory -Force fonds-test | Out-Null
+          Copy-Item docs/apercus.jpg fonds-test/madora.jpg
+          Copy-Item docs/interface.jpg fonds-test/black_horse.jpg
+          pwsh -NoProfile -File tools/themes-new-back.ps1 -Wallpapers fonds-test -Only madora -Cli $cli -Renderer warp -OutDir new-back -Preview
+          if ($LASTEXITCODE -ne 0) { throw "themes-new-back.ps1 (PowerShell 7) : code $LASTEXITCODE" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/themes-new-back.ps1 -Wallpapers fonds-test -Only black_horse -Cli $cli -Renderer warp -OutDir new-back
+          if ($LASTEXITCODE -ne 0) { throw "themes-new-back.ps1 (Windows PowerShell 5.1) : code $LASTEXITCODE" }
+          foreach ($id in 'madora', 'black_horse') {
+            & $cli validate "new-back/$id.them"
+            if ($LASTEXITCODE -ne 0) { throw "$id.them refusé" }
+          }
+          if (-not (Test-Path new-back/apercus/madora.png)) { throw "Aperçu de madora absent" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path new-back/black_horse.them).Path)
+          $reader = New-Object System.IO.StreamReader(($zip.Entries | Where-Object FullName -eq 'theme.json').Open())
+          $manifest = $reader.ReadToEnd() | ConvertFrom-Json
+          $reader.Dispose(); $zip.Dispose()
+          if ($manifest.name -ne "$([char]0xC9)talon noir") { throw "Nom du Them altéré : $($manifest.name)" }
+          pwsh -NoProfile -File tools/themes-new-back.ps1 -Wallpapers fonds-test -Only bloom -Cli $cli -Renderer warp -OutDir new-back
+          if ($LASTEXITCODE -eq 0) { throw "Fond manquant non signalé" }
+          $dry = pwsh -NoProfile -File tools/themes-new-back.ps1 -DryRun -Only madora
+          if (-not ($dry -match 'metal_type=full')) { throw "Commande de madora absente de -DryRun" }
+          $global:LASTEXITCODE = 0
+
       - name: Paquet
         run: pwsh tools/package-windows.ps1 -BuildDir build/windows-release -OutDir dist
 
