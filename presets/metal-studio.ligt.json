@@ -7,7 +7,7 @@
         "author": "OSAI",
         "description": "",
         "id": "metal-studio",
-        "name": "Métal du Studio"
+        "name": "Metal Studio"
     },
     "params": {
         "gen_angle": 60,
