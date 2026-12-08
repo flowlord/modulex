@@ -31,7 +31,7 @@ private slots:
         QStandardPaths::setTestModeEnabled(true);
         QVERIFY(m_dir.isValid());
         ligt::installPreviewFonts();
-        QVERIFY2(OSAI::CommandRunner::have(QStringLiteral("unzip")), "unzip est requis par OSAI");
+        QVERIFY2(OSAI::CommandRunner::have(QStringLiteral("unzip")), "unzip is required by OSAI");
         // Les thèmes précédents du mode test sont retirés.
         QDir(OSAI::ThemeManager().themesFolder()).removeRecursively();
     }
@@ -42,8 +42,8 @@ private slots:
         QTest::addColumn<QString>("wallSource");
         QTest::addColumn<QString>("polarity");
         QTest::newRow("verre liquide, aurore") << "liquid" << "aurora" << "auto";
-        QTest::newRow("métal, métal liquide") << "metal" << "metal" << "auto";
-        QTest::newRow("verre givré, dégradé clair") << "frosted" << "gradient" << "light";
+        QTest::newRow("metal, liquid metal") << "metal" << "metal" << "auto";
+        QTest::newRow("frosted glass, light gradient") << "frosted" << "gradient" << "light";
         QTest::newRow("verre transparent, bulles") << "clear" << "bubbles" << "dark";
         QTest::newRow("plat, aurore claire") << "flat" << "aurora" << "light";
     }

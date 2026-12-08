@@ -1,95 +1,91 @@
-# Architecture de LIGT 2
+# LIGT 2 architecture
 
-## Chaîne de rendu
+## Render pipeline
 
 ```
-Projet (Recipe : réglages, couleurs épinglées, fichiers)
+Project (Recipe: settings, pinned colors, files)
   │
-  ├─ Fond de travail 960 × 540 (filtre compris), sans voile ──► Analyse (zones du XMB, OKLab)
+  ├─ 960 × 540 working wallpaper (filter included, no scrim) ──► Analysis (OSAI list zones, OKLab)
   │                                               │
   │                                               ▼
-  │                                  Solveur de couleurs opposées
-  │                                  (12 jetons, 25 règles, voile)
+  │                                  Opposite-color solver
+  │                                  (12 tokens, 25 rules, scrim)
   │                                               │
-  ├─ Fond final (voile compris, 16:9) ◄───────────┤
-  ├─ Icônes : plan (forme, matière, encre opposée, fond capturé) ──► rendu groupé
-  └─ Aperçu : composition QPainter aux positions du QML d’OSAI
+  ├─ Final wallpaper (scrim included, 16:9) ◄─────┤
+  ├─ Icons: plan (shape, material, contrasting ink, captured background) ──► batched rendering
+  └─ Preview: QPainter composition at the exact OSAI QML positions
                                                   │
-Export : fond JPEG/PNG + aperçu + icônes PNG + theme.json (+ ligt/) ─► ZIP strict
-         ─► validation OSAI 22 (règles du ThemeManager) ─► écriture atomique
+Export: wallpaper JPEG/PNG + preview + icon PNGs + theme.json (+ ligt/) ─► strict ZIP
+         ─► OSAI 22 validation (ThemeManager rules) ─► atomic write
 ```
 
-`ThemeEngine` met chaque étape en cache selon ses seules entrées : modifier une
-ombre ne relance ni l’analyse du fond ni la palette ; une icône inchangée n’est
-pas recalculée. `RenderService` exécute tout dans un thread de basse priorité,
-fusionne les demandes (seule la plus récente est rendue) et abandonne une
-demande dépassée entre deux étapes.
+`ThemeEngine` caches each step according to its own inputs only: changing a shadow
+re-runs neither the wallpaper analysis nor the palette, and an unchanged icon is not
+recomputed. `RenderService` runs everything in a low-priority thread, merges requests
+(only the latest one is rendered) and abandons an outdated request between two steps.
 
-## Dialecte commun HLSL / C++
+## Shared HLSL / C++ dialect
 
-Les effets (`src/fx/*.hlsli`) sont écrits une seule fois dans un sous-ensemble
-commun au HLSL (shaders de calcul `cs_5_0`) et au C++20 :
+The effects (`src/fx/*.hlsli`) are written once, in a subset common to HLSL (compute
+shaders `cs_5_0`) and C++20:
 
-- types `float2/3/4`, intrinsèques HLSL (`lerp`, `saturate`, `smoothstep`,
-  `frac`…) fournis côté C++ par `fx_cpp.h` ;
-- composantes `.x .y .z .w` seulement (pas de swizzle) ; `rgb(v)`, `f3(s)`… ;
-- mots-clés `FXFN`, `FX_CONST`, `FX_UNROLL` définis différemment pour chaque
-  langage ;
-- paramètres partagés (`fx_params.h`) composés uniquement de `float4` : la
-  disposition du tampon constant HLSL est identique à la structure C++ ;
-- hachage entier et bruit simplex à arithmétique exacte : mêmes motifs sur
-  toutes les cartes et sur le CPU (pas de `frac(sin(x))`).
+- `float2/3/4` types and HLSL intrinsics (`lerp`, `saturate`, `smoothstep`, `frac`…)
+  provided on the C++ side by `fx_cpp.h`;
+- only `.x .y .z .w` components (no swizzling); `rgb(v)`, `f3(s)`…;
+- `FXFN`, `FX_CONST` and `FX_UNROLL` keywords defined differently for each language;
+- shared parameters (`fx_params.h`) made only of `float4`, so the HLSL constant buffer
+  layout is identical to the C++ structure;
+- integer hashing and simplex noise with exact arithmetic: the same patterns on every
+  graphics card and on the CPU (no `frac(sin(x))`).
 
-Côté HLSL, `cs_icon.hlsl` déclare le tampon constant `U`, les textures et les
-échantillonneurs, puis inclut `fx_icon.hlsli`. Côté C++, `CpuKernels.h` inclut
-le **même fichier** à l’intérieur d’une structure : les fonctions deviennent des
-méthodes qui voient `U` et les échantillonneurs comme des globales HLSL.
+On the HLSL side, `cs_icon.hlsl` declares the constant buffer `U`, the textures and the
+samplers, then includes `fx_icon.hlsli`. On the C++ side, `CpuKernels.h` includes the
+**same file** inside a structure: the functions become methods that see `U` and the
+samplers as HLSL globals.
 
-Contrôles : `glslangValidator` compile les trois shaders (tests `hlsl_*`),
-`fxc` les compile pendant la construction Windows, et `tst_d3d11_parity`
-compare pixel par pixel Direct3D 11 (WARP en CI) et le C++.
+Checks: `glslangValidator` compiles the three shaders (`hlsl_*` tests), `fxc` compiles
+them during the Windows build, and `tst_d3d11_parity` compares Direct3D 11 (WARP in CI)
+and the C++ output pixel by pixel.
 
-## Moteur Direct3D 11 (`src/gpu`)
+## Direct3D 11 engine (`src/gpu`)
 
-- Adaptateur : `IDXGIFactory6::EnumAdapterByGpuPreference` (haute performance
-  ou économie d’énergie), sinon premier adaptateur matériel, sinon WARP.
-  L’exécutable exporte aussi `NvOptimusEnablement` et
-  `AmdPowerXpressRequestHighPerformance`.
-- Shaders : précompilés par `fxc` (en-têtes générés) ou compilés une fois par
-  `d3dcompiler_47.dll` avec les sources embarquées, puis mis en cache disque.
-- Icônes : par travail, flou séparable du masque (2 passes `CSBlur`), puis
-  `CSIcon` ; toutes les icônes d’un lot sont soumises avant la première
-  relecture (une seule attente GPU). Textures réutilisées d’un rendu à l’autre.
-- Fonds : texture source `R8G8B8A8_UNORM_SRGB` avec chaîne de mips
-  (`GenerateMips`) : la réduction d’une photo 8K en 1080p est filtrée en
-  lumière linéaire ; `CSWall` applique réglages, générateurs et voile.
-- Sortie directement en BGRA prémultiplié (`QImage::Format_ARGB32_Premultiplied`) :
-  aucune conversion CPU après relecture.
-- Perte du périphérique : bascule automatique sur le CPU, sans interrompre
-  l’application.
+- Adapter: `IDXGIFactory6::EnumAdapterByGpuPreference` (high performance or power saving),
+  otherwise the first hardware adapter, otherwise WARP. The executable also exports
+  `NvOptimusEnablement` and `AmdPowerXpressRequestHighPerformance`.
+- Shaders: precompiled by `fxc` (generated headers), or compiled once by
+  `d3dcompiler_47.dll` from the embedded sources, then cached on disk.
+- Icons: per job, a separable blur of the mask (2 `CSBlur` passes), then `CSIcon`. All icons
+  of a batch are submitted before the first read-back (a single GPU wait). Textures are
+  reused from one render to the next.
+- Wallpapers: source texture in `R8G8B8A8_UNORM_SRGB` with a mip chain (`GenerateMips`), so
+  reducing an 8K photo to 1080p is filtered in linear light; `CSWall` applies the settings,
+  generators and scrim.
+- Output is written directly as premultiplied BGRA (`QImage::Format_ARGB32_Premultiplied`):
+  no CPU conversion after read-back.
+- Device loss: automatic switch to the CPU, without interrupting the application.
 
-## Fidélité à OSAI 22
+## Fidelity to OSAI 22
 
-`OsaiFormat.h` et `Xmb.h` reprennent les constantes du kit :
-`ThemeManager.cpp` (limites, identifiant, versions, icônes, correspondance
-`SMn`), `XmbBar.qml` (`catSelX = 0,27 W`, `baseY = 0,395 H`, espacement
-132–166 px, ligne sélectionnée à `baseY + max(138, 0,205 H)`, pas de 58 px,
-fondu des lignes), `XmbCategory.qml` (icône 92 px, inactives 57 px à 48 %),
-`XmbItem.qml` (plaque 47 px, rayon 8, textes 22/17/13 px),
-`LegacyBackground.qml` (Fit en thème clair, Crop en thème sombre),
-`Theme.qml` (`light` = luminance de `surface` > 0,5 ; plaque rendue
-translucide si trop proche du texte ; police `Ubuntu`) et `StatusBar.qml`.
-La police Ubuntu 0.83 (Regular, Medium, Bold) est intégrée comme ressource Qt
-(`resources/fonts/ubuntu/`) et enregistrée au démarrage
-(`installPreviewFonts()`) : l’aperçu ne dépend pas des polices du poste, et le
-`DemiBold` du QML d’OSAI est servi par le fichier Medium, sans gras synthétique.
-Les formules étant celles d’OSAI, l’aperçu en montre aussi les particularités :
-la deuxième ligne au-dessus de la sélection (estompée à environ 23 % quand elle
-est grisée) passe sous le nom de la catégorie, exactement comme dans le XMB.
+`OsaiFormat.h` and `Xmb.h` reuse the constants of the OSAI kit: `ThemeManager.cpp` (limits,
+identifier, versions, icons, `SMn` mapping), `XmbBar.qml` (`catSelX = 0.27 W`,
+`baseY = 0.395 H`, 132–166 px spacing, selected row at `baseY + max(138, 0.205 H)`, 58 px
+step, row fading), `XmbCategory.qml` (92 px icon, inactive 57 px at 48 %), `XmbItem.qml`
+(47 px plate, radius 8, texts 22/17/13 px), `LegacyBackground.qml` (Fit in light themes,
+Crop in dark themes), `Theme.qml` (`light` = luminance of `surface` > 0.5; plate drawn
+translucent if too close to the text; `Ubuntu` font) and `StatusBar.qml`.
 
-Depuis OSAI 22.0.0, seuls les sous-menus de la table `iconsByAction` de
-`Main.qml` sont affichés : `OsaiFormat.h` en tient la liste (`usedSubmenus`,
-`readIconKeys`), LIGT n’exporte rien d’autre et signale les anciens noms.
+The Ubuntu 0.83 font (Regular, Medium, Bold) is embedded as a Qt resource
+(`resources/fonts/ubuntu/`) and registered at start-up (`installPreviewFonts()`), so the
+preview does not depend on the fonts installed on the machine. The `DemiBold` used by
+OSAI's QML is served by the Medium file, without synthetic bold.
 
-`ThemeValidator` transcrit `zipFiles()` et `inspectPackage()` règle par règle ;
-`tst_osai_acceptance` installe les Them produits dans le `ThemeManager` original.
+Because the formulas are OSAI's own, the preview reproduces its quirks too: the second
+line above the selection (faded to about 23 % when greyed out) moves under the category
+name, exactly as in the XMB.
+
+Since OSAI 22.0.0, only the submenus listed in the `iconsByAction` table of `Main.qml` are
+displayed. `OsaiFormat.h` holds that list (`usedSubmenus`, `readIconKeys`); LIGT exports
+nothing else and reports legacy names.
+
+`ThemeValidator` transcribes `zipFiles()` and `inspectPackage()` rule by rule.
+`tst_osai_acceptance` installs the generated themes into the original `ThemeManager`.

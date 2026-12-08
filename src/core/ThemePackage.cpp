@@ -96,7 +96,7 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
     if (const QString e = recipe.metaError(); !e.isEmpty())
         return fail(e);
     if (!outputPath.endsWith(QStringLiteral(".them"), Qt::CaseInsensitive))
-        return fail(QStringLiteral("La sortie doit utiliser l'extension .them."));
+        return fail(QStringLiteral("The output must use the .them extension."));
 
     const int totalSteps = 6;
     auto step = [&](int n, const QString &s) {
@@ -105,36 +105,36 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
     };
 
     // 1. Analyse du fond et couleurs opposées.
-    step(0, QStringLiteral("Analyse du fond et couleurs opposées"));
+    step(0, QStringLiteral("Analyzing the background and opposite colors"));
     const ThemeStage st = engine.stage(recipe);
     res.palette = st.palette;
     if (!st.sourceError.isEmpty())
         res.warnings << st.sourceError;
     if (cancelled())
-        return fail(QStringLiteral("Export annulé."));
+        return fail(QStringLiteral("Export cancelled."));
 
     // 2. Fond d'écran (16:9, voile compris).
-    step(1, QStringLiteral("Fond d'écran"));
+    step(1, QStringLiteral("Wallpaper"));
     const QSize bgSize = exportBackgroundSize(recipe);
     const QImage wall = engine.wallpaper(recipe, bgSize, st.palette.scrim);
     const bool png = recipe.params.choice(QStringLiteral("export_bg_format")) == QLatin1String("png");
     const QString bgName = png ? QStringLiteral("background/background.png") : QStringLiteral("background/background.jpg");
     const QByteArray bgBytes = png ? encodeImage(wall, "png") : encodeImage(wall, "jpg", recipe.params.integer(QStringLiteral("export_jpeg_quality")));
     if (bgBytes.isEmpty())
-        return fail(QStringLiteral("Encodage du fond impossible."));
+        return fail(QStringLiteral("Cannot encode the wallpaper."));
     if (cancelled())
-        return fail(QStringLiteral("Export annulé."));
+        return fail(QStringLiteral("Export cancelled."));
 
     // 3. Icônes au format d'export (rendu GPU groupé), puis encodage PNG parallèle.
-    step(2, QStringLiteral("Icônes"));
+    step(2, QStringLiteral("Icons"));
     std::map<QString, IconPlan> plans;
     const std::map<QString, QImage> icons = engine.icons(recipe, st, [&](const IconSlot &s) { return exportIconSize(recipe, s); },
                                                          &plans, cancel);
     if (cancelled())
-        return fail(QStringLiteral("Export annulé."));
+        return fail(QStringLiteral("Export cancelled."));
     for (const QString &req : osai::requiredIcons())
         if (!icons.count(req))
-            return fail(QStringLiteral("Icône obligatoire non produite : %1").arg(req));
+            return fail(QStringLiteral("Required icon not produced: %1").arg(req));
     std::vector<std::pair<QString, QImage>> list(icons.begin(), icons.end());
     QThreadPool pool;
     pool.setMaxThreadCount(std::max(1, QThread::idealThreadCount() - 1));
@@ -149,23 +149,23 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
     }
     for (const auto &[slot, k] : res.glyphContrast)
         if (k > 0.0f && k < 3.0f)
-            res.warnings << QStringLiteral("Icône %1 : pictogramme peu contrasté sur sa plaque (%2:1, 3:1 recommandé).")
+            res.warnings << QStringLiteral("Icon %1: pictogram with low contrast on its plate (%2:1, 3:1 recommended).")
                                 .arg(slot)
                                 .arg(QString::number(k, 'f', 2));
     if (cancelled())
-        return fail(QStringLiteral("Export annulé."));
+        return fail(QStringLiteral("Export cancelled."));
 
     // 4. Aperçu de la galerie (960 × 540, comme la vignette d'OSAI).
-    step(3, QStringLiteral("Aperçu"));
+    step(3, QStringLiteral("Preview"));
     const PreviewScene scene = sceneFromKey(recipe.params.choice(QStringLiteral("preview_scene")));
     const PreviewResult pr = engine.preview(recipe, scene, QSize(1280, 720), 0.0, cancel);
     const QImage previewImg = pr.image.scaled(960, 540, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     const QByteArray previewBytes = encodeImage(previewImg.convertToFormat(QImage::Format_RGB32), "jpg", 90);
     if (previewBytes.isEmpty())
-        return fail(QStringLiteral("Encodage de l'aperçu impossible."));
+        return fail(QStringLiteral("Cannot encode the preview."));
 
     // 5. Paquet : manifeste, fond, aperçu, icônes, projet LIGT.
-    step(4, QStringLiteral("Paquet .them"));
+    step(4, QStringLiteral("Package .them"));
     ZipWriter zip;
     QString err;
     const QString previewName = QStringLiteral("background/preview.jpg");
@@ -223,7 +223,7 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
     }
     const QByteArray archive = zip.finish();
     if (quint64(archive.size()) > osai::kArchiveLimit)
-        return fail(QStringLiteral("Le paquet dépasse 100 Mio : réduire la définition du fond ou des icônes."));
+        return fail(QStringLiteral("The package exceeds 100 MiB: reduce the wallpaper or icon resolution."));
 
     // 6. Validation selon OSAI 22, puis écriture atomique.
     step(5, QStringLiteral("Validation OSAI 22"));
@@ -233,17 +233,17 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
         for (const ValidationIssue &i : res.validation.issues)
             if (i.severity == Severity::Error)
                 errors << i.message;
-        return fail(QStringLiteral("Paquet refusé par la validation OSAI 22 : %1").arg(errors.join(QStringLiteral(" ; "))));
+        return fail(QStringLiteral("Package rejected by OSAI 22 validation: %1").arg(errors.join(QStringLiteral(" ; "))));
     }
     QDir().mkpath(QFileInfo(outputPath).absolutePath());
     QSaveFile out(outputPath);
     if (!out.open(QIODevice::WriteOnly) || out.write(archive) != archive.size() || !out.commit())
-        return fail(QStringLiteral("Écriture impossible : %1").arg(out.errorString()));
+        return fail(QStringLiteral("Cannot write: %1").arg(out.errorString()));
     res.sha256 = res.validation.sha256;
     res.bytes = archive.size();
     res.ok = true;
     res.seconds = timer.elapsed() / 1000.0;
-    step(6, QStringLiteral("Terminé"));
+    step(6, QStringLiteral("Done"));
     return res;
 }
 
@@ -256,11 +256,11 @@ std::optional<Recipe> importTheme(const QString &path, const QString &workDir, Q
     };
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly) || quint64(f.size()) > osai::kArchiveLimit)
-        return fail(QStringLiteral("Paquet illisible ou de plus de 100 Mio."));
+        return fail(QStringLiteral("Unreadable package or larger than 100 MiB."));
     const QByteArray bytes = f.readAll();
     const ValidationReport report = validateThemeBytes(bytes, QFileInfo(path).fileName());
     if (!report.accepted() && warnings)
-        *warnings << QStringLiteral("Ce paquet serait refusé par OSAI 22 : %1").arg(report.summary());
+        *warnings << QStringLiteral("This package would be rejected by OSAI 22: %1").arg(report.summary());
     ZipReader zip;
     QString err;
     if (!zip.open(bytes, &err))
@@ -304,7 +304,7 @@ std::optional<Recipe> importTheme(const QString &path, const QString &workDir, Q
     // Thème quelconque : couleurs épinglées, fond importé, icônes telles quelles.
     const auto manifest = readEntry(QStringLiteral("theme.json"));
     if (!manifest)
-        return fail(QStringLiteral("theme.json introuvable."));
+        return fail(QStringLiteral("theme.json not found."));
     const QJsonObject m = QJsonDocument::fromJson(*manifest).object();
     Recipe r = Recipe::defaults();
     r.meta.id = m.value(QStringLiteral("id")).toString(r.meta.id);
@@ -349,7 +349,7 @@ std::optional<Recipe> importTheme(const QString &path, const QString &workDir, Q
     }
     r.params.set(QStringLiteral("set_agent"), r.glyphs.count(QStringLiteral("agent")) != 0);
     if (warnings)
-        *warnings << QStringLiteral("Thème importé sans projet LIGT : icônes conservées telles quelles, couleurs épinglées.");
+        *warnings << QStringLiteral("Theme imported without a LIGT project: icons kept as they are, pinned colors.");
     return r;
 }
 

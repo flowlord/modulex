@@ -37,15 +37,15 @@ void ValidationReport::add(Severity s, const QString &code, const QString &messa
 QString ValidationReport::summary() const
 {
     if (!accepted())
-        return QStringLiteral("Refusé par OSAI 22 : %1 erreur(s), %2 avertissement(s)").arg(count(Severity::Error)).arg(count(Severity::Warning));
-    return QStringLiteral("Conforme OSAI 22 : %1 avertissement(s), %2 information(s)").arg(count(Severity::Warning)).arg(count(Severity::Info));
+        return QStringLiteral("Rejected by OSAI 22: %1 error(s), %2 warning(s)").arg(count(Severity::Error)).arg(count(Severity::Warning));
+    return QStringLiteral("Compliant with OSAI 22: %1 warning(s), %2 info item(s)").arg(count(Severity::Warning)).arg(count(Severity::Info));
 }
 
 QString severityLabel(Severity s)
 {
     switch (s) {
-    case Severity::Error: return QStringLiteral("Erreur");
-    case Severity::Warning: return QStringLiteral("Avertissement");
+    case Severity::Error: return QStringLiteral("Error");
+    case Severity::Warning: return QStringLiteral("Warning");
     case Severity::Info: return QStringLiteral("Information");
     }
     return {};
@@ -72,7 +72,7 @@ bool strictCentralDirectory(const QByteArray &bytes, QMap<QString, quint64> *fil
     };
     const qint64 fileSize = bytes.size();
     if (fileSize < 22 || quint64(fileSize) > osai::kArchiveLimit)
-        return fail(QStringLiteral("zip.size"), QStringLiteral("Archive de taille invalide (22 octets à 100 Mio)."));
+        return fail(QStringLiteral("zip.size"), QStringLiteral("Invalid archive size (22 bytes to 100 MiB)."));
     const qint64 tailStart = std::max<qint64>(0, fileSize - 65557);
     const QByteArray tail = bytes.mid(tailStart);
     qsizetype end = -1;
@@ -84,29 +84,29 @@ bool strictCentralDirectory(const QByteArray &bytes, QMap<QString, quint64> *fil
         }
     }
     if (end < 0)
-        return fail(QStringLiteral("zip.eocd"), QStringLiteral("Fin de répertoire central introuvable ou suivie de données (commentaire tronqué)."));
+        return fail(QStringLiteral("zip.eocd"), QStringLiteral("End of central directory not found, or followed by data (truncated comment)."));
     auto u16 = [&](qsizetype o) { return qFromLittleEndian<quint16>(tail.constData() + end + o); };
     auto u32 = [&](qsizetype o) { return qFromLittleEndian<quint32>(tail.constData() + end + o); };
     const quint16 count = u16(10);
     const quint32 directorySize = u32(12), directoryOffset = u32(16);
     if (u16(4) || u16(6))
-        return fail(QStringLiteral("zip.multidisk"), QStringLiteral("Archive multidisque refusée."));
+        return fail(QStringLiteral("zip.multidisk"), QStringLiteral("Multi-disk archive rejected."));
     if (count != u16(8) || count == 0 || count > osai::kMaxEntries)
-        return fail(QStringLiteral("zip.count"), QStringLiteral("Nombre d'entrées invalide (1 à 256)."));
+        return fail(QStringLiteral("zip.count"), QStringLiteral("Invalid number of entries (1 to 256)."));
     if (quint64(directoryOffset) + directorySize != quint64(tailStart + end))
-        return fail(QStringLiteral("zip.layout"), QStringLiteral("Répertoire central non contigu à sa fin (ZIP64 ou données intercalées)."));
+        return fail(QStringLiteral("zip.layout"), QStringLiteral("Central directory not contiguous with the end record (ZIP64 or interleaved data)."));
     if (directorySize > osai::kMaxCentralDirectory)
-        return fail(QStringLiteral("zip.directory"), QStringLiteral("Répertoire central de plus de 1 Mio."));
+        return fail(QStringLiteral("zip.directory"), QStringLiteral("Central directory larger than 1 MiB."));
     const QByteArray directory = bytes.mid(directoryOffset, directorySize);
     if (directory.size() != qsizetype(directorySize))
-        return fail(QStringLiteral("zip.directory"), QStringLiteral("Répertoire central tronqué."));
+        return fail(QStringLiteral("zip.directory"), QStringLiteral("Truncated central directory."));
     qsizetype offset = 0;
     quint64 total = 0;
     QSet<QString> names;
     static const QRegularExpression portable(QString::fromLatin1(osai::kPortableNamePattern));
     for (quint16 i = 0; i < count; ++i) {
         if (offset + 46 > directory.size() || directory.mid(offset, 4) != QByteArray("PK\x01\x02", 4))
-            return fail(QStringLiteral("zip.entry"), QStringLiteral("Entrée %1 du répertoire central invalide.").arg(i));
+            return fail(QStringLiteral("zip.entry"), QStringLiteral("Invalid central directory entry %1.").arg(i));
         const char *data = directory.constData() + offset;
         const quint16 flags = qFromLittleEndian<quint16>(data + 8), method = qFromLittleEndian<quint16>(data + 10);
         const quint32 compressed = qFromLittleEndian<quint32>(data + 20), size = qFromLittleEndian<quint32>(data + 24);
@@ -116,50 +116,50 @@ bool strictCentralDirectory(const QByteArray &bytes, QMap<QString, quint64> *fil
         const qsizetype next = offset + 46 + nameSize + extraSize + commentSize;
         const QString shown = QString::fromUtf8(directory.mid(offset + 46, std::min<int>(nameSize, 240)));
         if (next > directory.size() || !nameSize || nameSize > osai::kMaxNameBytes)
-            return fail(QStringLiteral("zip.name"), QStringLiteral("Nom d'entrée vide, tronqué ou de plus de 240 octets : %1").arg(shown));
+            return fail(QStringLiteral("zip.name"), QStringLiteral("Empty, truncated or over-240-byte entry name: %1").arg(shown));
         if (flags & (1 | 32 | 64))
-            return fail(QStringLiteral("zip.encrypted"), QStringLiteral("Entrée chiffrée ou à données corrigées refusée : %1").arg(shown));
+            return fail(QStringLiteral("zip.encrypted"), QStringLiteral("Encrypted entry or entry with patched data rejected: %1").arg(shown));
         if (method != 0 && method != 8)
-            return fail(QStringLiteral("zip.method"), QStringLiteral("Méthode %1 refusée (stockage ou Deflate seulement) : %2").arg(method).arg(shown));
+            return fail(QStringLiteral("zip.method"), QStringLiteral("Method %1 rejected (stored or Deflate only): %2").arg(method).arg(shown));
         if (qFromLittleEndian<quint16>(data + 34))
-            return fail(QStringLiteral("zip.disk"), QStringLiteral("Entrée sur un autre disque : %1").arg(shown));
+            return fail(QStringLiteral("zip.disk"), QStringLiteral("Entry on another disk: %1").arg(shown));
         if (size > osai::kArchiveLimit)
-            return fail(QStringLiteral("zip.filesize"), QStringLiteral("Fichier de plus de 100 Mio : %1").arg(shown));
+            return fail(QStringLiteral("zip.filesize"), QStringLiteral("File larger than 100 MiB: %1").arg(shown));
         if (quint64(localOffset) + 30 + nameSize + compressed > directoryOffset)
-            return fail(QStringLiteral("zip.bounds"), QStringLiteral("Données de l'entrée hors limites : %1").arg(shown));
+            return fail(QStringLiteral("zip.bounds"), QStringLiteral("Entry data out of bounds: %1").arg(shown));
         const quint32 fileType = (attributes >> 16) & 0170000;
         if (fileType && fileType != 0100000 && fileType != 0040000)
-            return fail(QStringLiteral("zip.special"), QStringLiteral("Lien ou fichier spécial refusé : %1").arg(shown));
+            return fail(QStringLiteral("zip.special"), QStringLiteral("Link or special file rejected: %1").arg(shown));
         const QByteArray rawName = directory.mid(offset + 46, nameSize);
         const QString name = QString::fromUtf8(rawName);
         if (!portable.match(name).hasMatch() || name.toUtf8() != rawName || name.contains(QStringLiteral("//")))
-            return fail(QStringLiteral("zip.portable"), QStringLiteral("Nom non portable : %1").arg(name));
+            return fail(QStringLiteral("zip.portable"), QStringLiteral("Non-portable name: %1").arg(name));
         const QString normalized = name.endsWith(QLatin1Char('/')) ? name.chopped(1) : name;
         for (const QString &part : normalized.split(QLatin1Char('/'))) {
             if (part.isEmpty() || part == QLatin1String(".") || part == QLatin1String("..") || part.endsWith(QLatin1Char(' '))
                 || part.endsWith(QLatin1Char('.')))
-                return fail(QStringLiteral("zip.segment"), QStringLiteral("Segment de chemin refusé : %1").arg(name));
+                return fail(QStringLiteral("zip.segment"), QStringLiteral("Path segment rejected: %1").arg(name));
         }
         if (names.contains(normalized.toCaseFolded()))
-            return fail(QStringLiteral("zip.duplicate"), QStringLiteral("Nom en double (casse ignorée) : %1").arg(name));
+            return fail(QStringLiteral("zip.duplicate"), QStringLiteral("Duplicate name (case ignored): %1").arg(name));
         names.insert(normalized.toCaseFolded());
         if (name.endsWith(QLatin1Char('/'))) {
             if (size != 0)
-                return fail(QStringLiteral("zip.dirsize"), QStringLiteral("Dossier de taille non nulle : %1").arg(name));
+                return fail(QStringLiteral("zip.dirsize"), QStringLiteral("Folder with a non-zero size: %1").arg(name));
         } else {
             if (fileType == 0040000)
-                return fail(QStringLiteral("zip.dirfile"), QStringLiteral("Fichier marqué comme dossier : %1").arg(name));
+                return fail(QStringLiteral("zip.dirfile"), QStringLiteral("File marked as a folder: %1").arg(name));
             total += size;
             if (total > osai::kContentLimit)
-                return fail(QStringLiteral("zip.content"), QStringLiteral("Contenu décompressé au-delà de 150 Mio."));
+                return fail(QStringLiteral("zip.content"), QStringLiteral("Decompressed content beyond 150 MiB."));
             if (name == QLatin1String("theme.json") && size > osai::kManifestLimit)
-                return fail(QStringLiteral("zip.manifest"), QStringLiteral("theme.json dépasse 64 Kio."));
+                return fail(QStringLiteral("zip.manifest"), QStringLiteral("theme.json exceeds 64 KiB."));
             files->insert(name, size);
         }
         offset = next;
     }
     if (offset != directory.size())
-        return fail(QStringLiteral("zip.trailing"), QStringLiteral("Données inattendues à la fin du répertoire central."));
+        return fail(QStringLiteral("zip.trailing"), QStringLiteral("Unexpected data at the end of the central directory."));
     r.contentBytes = total;
     return true;
 }
@@ -171,13 +171,13 @@ ValidationReport validateThemeFile(const QString &path)
     ValidationReport r;
     const QFileInfo info(path);
     if (info.suffix().compare(QStringLiteral("them"), Qt::CaseInsensitive) != 0)
-        r.add(Severity::Error, QStringLiteral("file.extension"), QStringLiteral("Extension incompatible : un thème OSAI doit utiliser .them."));
+        r.add(Severity::Error, QStringLiteral("file.extension"), QStringLiteral("Unsupported extension: an OSAI theme must use .them."));
     if (!info.isFile()) {
-        r.add(Severity::Error, QStringLiteral("file.missing"), QStringLiteral("Fichier de thème introuvable."));
+        r.add(Severity::Error, QStringLiteral("file.missing"), QStringLiteral("Theme file not found."));
         return r;
     }
     if (quint64(info.size()) > osai::kArchiveLimit) {
-        r.add(Severity::Error, QStringLiteral("file.size"), QStringLiteral("Le paquet .them dépasse la limite de 100 Mo."));
+        r.add(Severity::Error, QStringLiteral("file.size"), QStringLiteral("The .them package exceeds the 100 MB limit."));
         return r;
     }
     QFile f(path);
@@ -217,7 +217,7 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
                 files = relative;
                 prefix = candidate;
                 r.add(Severity::Info, QStringLiteral("layout.wrapped"),
-                      QStringLiteral("Thème rangé dans un dossier unique « %1 » : accepté par OSAI 18 et suivants.").arg(candidate));
+                      QStringLiteral("Theme placed in a single folder '%1': accepted by OSAI 18 and later.").arg(candidate));
             }
         }
     }
@@ -225,7 +225,7 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
     r.files = files.keys();
     if (!files.contains(QStringLiteral("theme.json"))) {
         r.add(Severity::Error, QStringLiteral("manifest.missing"),
-              QStringLiteral("theme.json est obligatoire à la racine du thème (ou dans un unique dossier contenant tout le thème)."));
+              QStringLiteral("theme.json is required at the root of the theme (or in a single folder containing the whole theme)."));
         return r;
     }
 
@@ -253,62 +253,62 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
     QJsonParseError pe;
     const QJsonDocument document = QJsonDocument::fromJson(payloads.value(QStringLiteral("theme.json")), &pe);
     if (pe.error != QJsonParseError::NoError || !document.isObject()) {
-        r.add(Severity::Error, QStringLiteral("manifest.json"), QStringLiteral("theme.json n'est pas un JSON valide."));
+        r.add(Severity::Error, QStringLiteral("manifest.json"), QStringLiteral("theme.json is not valid JSON."));
         return r;
     }
     const QJsonObject root = document.object();
     if (root.value(QStringLiteral("format")).toString() != QLatin1String(osai::kFormat))
-        r.add(Severity::Error, QStringLiteral("manifest.format"), QStringLiteral("Format de thème incompatible (« osai-theme » attendu)."));
+        r.add(Severity::Error, QStringLiteral("manifest.format"), QStringLiteral("Incompatible theme format ('osai-theme' expected)."));
     r.formatVersion = root.value(QStringLiteral("format_version")).toInt(-1);
     r.shellMajor = root.value(QStringLiteral("shell_major")).toInt(-1);
     const bool legacyV14 = r.formatVersion == 1 && r.shellMajor == 14;
     const bool v2 = r.formatVersion == 2 && r.shellMajor >= osai::kMinShellMajor && r.shellMajor <= osai::kShellMajor;
     if (!legacyV14 && !v2)
         r.add(Severity::Error, QStringLiteral("manifest.version"),
-              QStringLiteral("Thème incompatible : OSAI %1 accepte format_version 2 avec shell_major %2 à %1, "
-                             "ou 1 avec 14 ; une version future est refusée (trouvé : %3 / %4).")
+              QStringLiteral("Incompatible theme: OSAI %1 accepts format_version 2 with shell_major %2 to %1, "
+                             "or 1 with 14; a future version is rejected (found: %3 / %4).")
                   .arg(osai::kShellMajor).arg(osai::kMinShellMajor).arg(r.formatVersion).arg(r.shellMajor));
     else if (r.shellMajor != osai::kShellMajor)
         r.add(Severity::Info, QStringLiteral("manifest.legacy"),
-              QStringLiteral("Thème V%1, accepté par OSAI 22 par compatibilité%2.")
+              QStringLiteral("Theme V%1, accepted by OSAI 22 for compatibility%2.")
                   .arg(r.shellMajor)
                   .arg(r.shellMajor == osai::kCompatShellMajor ? QStringLiteral(" (s'installe aussi sous OSAI 21)") : QString()));
 
     r.themeId = root.value(QStringLiteral("id")).toString().trimmed().toLower();
     static const QRegularExpression idPattern(QString::fromLatin1(osai::kIdPattern));
     if (!idPattern.match(r.themeId).hasMatch() || r.themeId == QLatin1String(osai::kReservedId))
-        r.add(Severity::Error, QStringLiteral("manifest.id"), QStringLiteral("Identifiant de thème invalide ou réservé : « %1 ».").arg(r.themeId));
+        r.add(Severity::Error, QStringLiteral("manifest.id"), QStringLiteral("Invalid or reserved theme identifier: '%1'.").arg(r.themeId));
     r.themeName = root.value(QStringLiteral("name")).toString().trimmed();
     if (r.themeName.isEmpty())
-        r.add(Severity::Error, QStringLiteral("manifest.name"), QStringLiteral("Le nom du thème est obligatoire."));
+        r.add(Severity::Error, QStringLiteral("manifest.name"), QStringLiteral("The theme name is required."));
     // OSAI 22 : « osai » par défaut ; « osai-shell » et « osai-desktop » acceptés.
     const QString target = root.value(QStringLiteral("target")).toString(QString::fromLatin1(osai::kTarget));
     if (!osai::acceptedTargets().contains(target))
-        r.add(Severity::Error, QStringLiteral("manifest.target"), QStringLiteral("Ce paquet n'est pas destiné à OSAI (target « %1 »).").arg(target));
+        r.add(Severity::Error, QStringLiteral("manifest.target"), QStringLiteral("This package is not meant for OSAI (target '%1').").arg(target));
     else if (target == QLatin1String(osai::kTarget) && r.shellMajor < osai::kShellMajor)
         r.add(Severity::Info, QStringLiteral("manifest.target"),
-              QStringLiteral("Cible « osai » : refusée par OSAI 21 et antérieurs (« osai-desktop » reste compatible)."));
+              QStringLiteral("Target 'osai': rejected by OSAI 21 and earlier ('osai-desktop' remains compatible)."));
 
     const QStringList entries = files.keys();
     const QString background = root.value(QStringLiteral("background")).toString().trimmed();
     if (!safeArchivePath(background) || !background.startsWith(QLatin1String("background/")))
-        r.add(Severity::Error, QStringLiteral("manifest.background"), QStringLiteral("Le fond doit se trouver dans background/."));
+        r.add(Severity::Error, QStringLiteral("manifest.background"), QStringLiteral("The wallpaper must be located in background/."));
     else if (!entries.contains(background))
-        r.add(Severity::Error, QStringLiteral("manifest.background"), QStringLiteral("L'image de fond déclarée est absente : %1").arg(background));
+        r.add(Severity::Error, QStringLiteral("manifest.background"), QStringLiteral("The declared background image is missing: %1").arg(background));
     const QString preview = root.value(QStringLiteral("preview")).toString(background).trimmed();
     if (!safeArchivePath(preview) || !preview.startsWith(QLatin1String("background/")))
-        r.add(Severity::Error, QStringLiteral("manifest.preview"), QStringLiteral("La preview doit se trouver dans background/."));
+        r.add(Severity::Error, QStringLiteral("manifest.preview"), QStringLiteral("The preview must be located in background/."));
     else if (!entries.contains(preview))
-        r.add(Severity::Error, QStringLiteral("manifest.preview"), QStringLiteral("L'image de preview déclarée est absente : %1").arg(preview));
+        r.add(Severity::Error, QStringLiteral("manifest.preview"), QStringLiteral("The declared preview image is missing: %1").arg(preview));
     const QString ext = root.value(QStringLiteral("icon_extension")).toString(QStringLiteral("png")).trimmed().toLower();
     if (!osai::allowedIconExtensions().contains(ext))
-        r.add(Severity::Error, QStringLiteral("manifest.extension"), QStringLiteral("Extension d'icône non prise en charge : %1").arg(ext));
+        r.add(Severity::Error, QStringLiteral("manifest.extension"), QStringLiteral("Unsupported icon extension: %1").arg(ext));
     for (const QString &category : osai::requiredIcons()) {
         if (category == QLatin1String("system") && r.formatVersion != 2)
             continue;
         const QString required = QStringLiteral("icons/%1.%2").arg(category, ext);
         if (!entries.contains(required))
-            r.add(Severity::Error, QStringLiteral("icons.required"), QStringLiteral("Icône obligatoire absente : %1").arg(required));
+            r.add(Severity::Error, QStringLiteral("icons.required"), QStringLiteral("Required icon missing: %1").arg(required));
     }
     if (r.count(Severity::Error))
         return r;
@@ -326,17 +326,17 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
             return;
         }
         if (icon && (size.width() < 128 || size.height() < 128))
-            r.add(Severity::Warning, QStringLiteral("image.small"), QStringLiteral("Icône de moins de 128 px (floue en haute densité) : %1").arg(name));
+            r.add(Severity::Warning, QStringLiteral("image.small"), QStringLiteral("Icon smaller than 128 px (blurry on high-density screens): %1").arg(name));
         if (icon && std::max(size.width(), size.height()) > 1024)
-            r.add(Severity::Warning, QStringLiteral("image.large"), QStringLiteral("Icône de plus de 1024 px (inutilement lourde) : %1").arg(name));
+            r.add(Severity::Warning, QStringLiteral("image.large"), QStringLiteral("Icon larger than 1024 px (unnecessarily heavy): %1").arg(name));
         if (!icon && name == background) {
             const double ratio = double(size.width()) / std::max(1, size.height());
             if (std::abs(ratio - 16.0 / 9.0) > 0.01)
                 r.add(Severity::Warning, QStringLiteral("background.ratio"),
-                      QStringLiteral("Fond de %1 × %2 : hors 16:9, OSAI affiche des bandes (thème clair, Fit) ou rogne (thème sombre).")
+                      QStringLiteral("Wallpaper of %1 × %2: not 16:9; OSAI shows bands (light theme, Fit) or crops it (dark theme).")
                           .arg(size.width()).arg(size.height()));
             if (size.width() < 1920)
-                r.add(Severity::Warning, QStringLiteral("background.small"), QStringLiteral("Fond de moins de 1920 px de large."));
+                r.add(Severity::Warning, QStringLiteral("background.small"), QStringLiteral("Wallpaper narrower than 1920 px."));
         }
     };
     checkImage(background, false);
@@ -349,33 +349,33 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
         const QString suffix = QFileInfo(name).suffix();
         if (suffix != ext) {
             r.add(Severity::Warning, QStringLiteral("icons.ignored"),
-                  QStringLiteral("%1 ignorée : OSAI ne lit que l'extension « %2 ».").arg(name, ext));
+                  QStringLiteral("%1 ignored: OSAI only reads the '%2' extension.").arg(name, ext));
             continue;
         }
         checkImage(name, true);
         if (osai::isObsoleteIconName(stem))
             r.add(Severity::Warning, QStringLiteral("icons.obsolete"),
-                  QStringLiteral("%1 : ancien nom, jamais lu par OSAI 22 (fichier inutile à retirer).").arg(name));
+                  QStringLiteral("%1: legacy name, never read by OSAI 22 (unneeded file, remove it).").arg(name));
         else if (stem == QLatin1String("agent"))
             r.add(Severity::Info, QStringLiteral("icons.agent"),
-                  QStringLiteral("icons/agent remplace l'icône animée native de la catégorie Agent par une image fixe."));
+                  QStringLiteral("icons/agent replaces the native animated Agent category icon with a still image."));
         else if (!osai::readIconKeys().contains(stem))
-            r.add(Severity::Info, QStringLiteral("icons.unknown"), QStringLiteral("%1 n'est lue par aucun écran d'OSAI 22.").arg(name));
+            r.add(Severity::Info, QStringLiteral("icons.unknown"), QStringLiteral("%1 is not read by any OSAI 22 screen.").arg(name));
     }
     const QJsonObject colors = root.value(QStringLiteral("colors")).toObject();
     r.colors = colors.toVariantMap();
     for (auto it = colors.constBegin(); it != colors.constEnd(); ++it) {
         const auto token = tokenFromKey(it.key());
         if (!token) {
-            r.add(Severity::Info, QStringLiteral("colors.unknown"), QStringLiteral("Couleur « %1 » ignorée par OSAI.").arg(it.key()));
+            r.add(Severity::Info, QStringLiteral("colors.unknown"), QStringLiteral("Color '%1' ignored by OSAI.").arg(it.key()));
             continue;
         }
         if (!color::fromHex(it.value().toString()))
             r.add(Severity::Warning, QStringLiteral("colors.format"),
-                  QStringLiteral("Couleur « %1 » invalide (%2) : OSAI garde la valeur intégrée.").arg(it.key(), it.value().toString()));
+                  QStringLiteral("Invalid color '%1' (%2): OSAI keeps its built-in value.").arg(it.key(), it.value().toString()));
     }
     if (!colors.contains(QStringLiteral("textPrimary")))
-        r.add(Severity::Info, QStringLiteral("colors.default"), QStringLiteral("Pas de textPrimary : OSAI utilise ses couleurs par défaut."));
+        r.add(Severity::Info, QStringLiteral("colors.default"), QStringLiteral("No textPrimary: OSAI uses its default colors."));
     Q_UNUSED(fileName);
     return r;
 }

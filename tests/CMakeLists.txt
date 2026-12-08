@@ -39,7 +39,7 @@ endif()
 # Acceptation par le vrai ThemeManager d'OSAI 22 (kit fourni via LIGT_OSAI_SRC).
 if(LIGT_OSAI_SRC)
     if(NOT EXISTS "${LIGT_OSAI_SRC}/src/backend/ThemeManager.cpp")
-        message(FATAL_ERROR "LIGT_OSAI_SRC doit désigner le dossier src/ d'un kit OSAI 22")
+        message(FATAL_ERROR "LIGT_OSAI_SRC must point to the src/ folder of an OSAI 22 kit")
     endif()
     ligt_add_test(tst_osai_acceptance tst_osai_acceptance.cpp
         ${LIGT_OSAI_SRC}/src/backend/ThemeManager.cpp
@@ -60,5 +60,5 @@ if(LIGT_OSAI_SRC)
     # Code d'OSAI compilé tel quel : ses avertissements ne sont pas les nôtres.
     set_source_files_properties(${LIGT_OSAI_SRC}/src/backend/ThemeManager.cpp ${LIGT_OSAI_SRC}/src/backend/CommandRunner.cpp
         PROPERTIES COMPILE_OPTIONS "-w")
-    message(STATUS "LIGT : test d'acceptation OSAI ${LIGT_OSAI_VERSION} avec ${LIGT_OSAI_SRC}")
+    message(STATUS "LIGT: OSAI acceptance test ${LIGT_OSAI_VERSION} with ${LIGT_OSAI_SRC}")
 endif()

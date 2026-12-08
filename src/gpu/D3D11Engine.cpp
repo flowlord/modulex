@@ -179,7 +179,7 @@ struct D3D11Engine::Impl {
         if (FAILED(hr)) {
             hr = create(nullptr, D3D_DRIVER_TYPE_WARP, flags);
             if (FAILED(hr))
-                return fail(error, "Création du périphérique Direct3D 11 (matériel et WARP) impossible", hr);
+                return fail(error, "Cannot create the Direct3D 11 device (hardware and WARP)", hr);
             info.description = L"Microsoft WARP (Direct3D 11 logiciel)";
             info.warp = true;
         }
@@ -225,7 +225,7 @@ struct D3D11Engine::Impl {
             if (compilerDll)
                 compile = reinterpret_cast<CompileFn>(reinterpret_cast<void *>(GetProcAddress(compilerDll, "D3DCompile")));
             if (!compile)
-                return fail(error, "d3dcompiler_47.dll introuvable (Windows 10/11 requis)");
+                return fail(error, "d3dcompiler_47.dll not found (Windows 10/11 required)");
         }
         EmbeddedInclude include;
         ComPtr<ID3DBlob> code, messages;
@@ -358,7 +358,7 @@ struct D3D11Engine::Impl {
         if (SUCCEEDED(hr) && (desc.BindFlags & D3D11_BIND_UNORDERED_ACCESS))
             hr = device->CreateUnorderedAccessView(t.tex.Get(), nullptr, &t.uav);
         if (FAILED(hr)) {
-            fail(error, "Allocation d'une texture GPU", hr);
+            fail(error, "Allocating a GPU texture", hr);
             return nullptr;
         }
         t.busy = true;
@@ -431,7 +431,7 @@ bool D3D11Engine::renderIcons(std::vector<IconTask> &tasks, std::string *error)
         const UINT s = UINT(std::max(1, t.size));
         if (!t.glyph.valid() || t.glyph.width != t.size || t.glyph.height != t.size || !t.output) {
             d->releaseAll();
-            return fail(error, "Travail d'icône incomplet");
+            return fail(error, "Incomplete icon job");
         }
         PooledTexture *glyph = d->acquire(Kind::Glyph, s, s, error);
         PooledTexture *tmp = d->acquire(Kind::Float, s, s, error);
@@ -494,7 +494,7 @@ bool D3D11Engine::renderWallpaper(const fx::WallParams &params, const ImageView 
                                   std::uint8_t *output, int outputStride, std::string *error)
 {
     if (width <= 0 || height <= 0 || !output)
-        return fail(error, "Fond : dimensions invalides");
+        return fail(error, "Wallpaper: invalid dimensions");
     fx::WallParams w = params;
     w.out0.x = 1.0f; // BGRA : QImage::Format_RGB32
     ComPtr<ID3D11Texture2D> srcTex;
@@ -515,7 +515,7 @@ bool D3D11Engine::renderWallpaper(const fx::WallParams &params, const ImageView 
         if (SUCCEEDED(hr))
             hr = d->device->CreateShaderResourceView(srcTex.Get(), nullptr, &srcSrv);
         if (FAILED(hr))
-            return fail(error, "Texture du fond", hr);
+            return fail(error, "Wallpaper texture", hr);
         d->ctx->UpdateSubresource(srcTex.Get(), 0, nullptr, source->data, UINT(source->stride), 0);
         d->ctx->GenerateMips(srcSrv.Get());
         w.source.x = std::max(0.0f, std::log2(std::max(float(source->width) / float(width), float(source->height) / float(height))));

@@ -18,7 +18,7 @@ QImage loadWallpaperCropped(const QString &path, double focusX, double focusY, d
     QImage img = reader.read();
     if (img.isNull()) {
         if (error)
-            *error = QStringLiteral("Fond illisible : %1 (%2)").arg(path, reader.errorString());
+            *error = QStringLiteral("Unreadable wallpaper: %1 (%2)").arg(path, reader.errorString());
         return {};
     }
     const double w = img.width(), h = img.height();

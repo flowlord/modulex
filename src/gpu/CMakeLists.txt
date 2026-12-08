@@ -15,7 +15,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -DOUT=${GEN_DIR}/ligt_shader_sources -DBASE=${FX_DIR}
             "-DFILES=${LIGT_SHADER_FILES_ARG}" -P ${CMAKE_SOURCE_DIR}/cmake/EmbedFiles.cmake
     DEPENDS ${LIGT_SHADER_DEPENDS} ${CMAKE_SOURCE_DIR}/cmake/EmbedFiles.cmake
-    COMMENT "Embarquement des sources HLSL"
+    COMMENT "Embedding HLSL sources"
     VERBATIM)
 
 add_library(ligt_gpu STATIC
@@ -45,8 +45,8 @@ if(LIGT_PRECOMPILE_SHADERS)
             target_sources(ligt_gpu PRIVATE ${GEN_DIR}/${name}.h)
         endforeach()
         target_compile_definitions(ligt_gpu PRIVATE LIGT_HAVE_PRECOMPILED_SHADERS)
-        message(STATUS "LIGT : shaders HLSL précompilés par ${LIGT_FXC}")
+        message(STATUS "LIGT: HLSL shaders precompiled by ${LIGT_FXC}")
     else()
-        message(STATUS "LIGT : fxc introuvable, shaders compilés au premier lancement (cache disque)")
+        message(STATUS "LIGT: fxc not found, shaders compiled at first launch (disk cache)")
     endif()
 endif()

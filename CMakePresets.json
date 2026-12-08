@@ -4,7 +4,7 @@
   "configurePresets": [
     {
       "name": "windows-release",
-      "displayName": "Windows x64 — Release (MSVC, Ninja, shaders précompilés)",
+      "displayName": "Windows x64 — Release (MSVC, Ninja, precompiled shaders)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/windows-release",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_COMPILER": "cl", "LIGT_PRECOMPILE_SHADERS": "ON" },
@@ -12,14 +12,14 @@
     },
     {
       "name": "windows-debug",
-      "displayName": "Windows x64 — Debug (couche de débogage Direct3D si installée)",
+      "displayName": "Windows x64 — Debug (Direct3D debug layer if installed)",
       "inherits": "windows-release",
       "binaryDir": "${sourceDir}/build/windows-debug",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     },
     {
       "name": "dev-linux",
-      "displayName": "Développement/CI hors Windows (rendu CPU de référence, tests)",
+      "displayName": "Development/CI outside Windows (reference CPU rendering, tests)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/dev-linux",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "LIGT_DEV_ALLOW_NON_WINDOWS": "ON" }

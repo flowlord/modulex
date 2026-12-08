@@ -575,7 +575,7 @@ void drawIconBoard(Ctx &x)
     const QFontMetricsF ml(fl);
     double xx = 32, yy = 96;
     const QFont fh = x.font(15, QFont::DemiBold);
-    x.text(QPointF(32, 78), QStringLiteral("Catégories (92 px) et icônes de liste (40 px)"), fh, qc(x.pal[Token::TextPrimary]), true);
+    x.text(QPointF(32, 78), QStringLiteral("Categories (92 px) and list icons (40 px)"), fh, qc(x.pal[Token::TextPrimary]), true);
     SlotGroup last = SlotGroup::Category;
     for (const IconSlot &slot : iconSlots()) {
         const auto it = x.in.icons.find(slot.key);
@@ -626,7 +626,7 @@ void drawLegibility(Ctx &x, const QImage &frame)
     for (const QRectF &r : {z.list, z.selectedRow, z.categoryLabel, z.statusBar})
         p.drawRect(QRectF(r.x() * s.width(), r.y() * s.height(), r.width() * s.width(), r.height() * s.height()));
     const QFont f = x.font(13, QFont::DemiBold);
-    const QStringList legend = {QStringLiteral("≥ 7:1"), QStringLiteral("4,5–7:1"), QStringLiteral("3–4,5:1"), QStringLiteral("< 3:1")};
+    const QStringList legend = {QStringLiteral("≥ 7:1"), QStringLiteral("4.5–7:1"), QStringLiteral("3–4.5:1"), QStringLiteral("< 3:1")};
     const QColor cols[4] = {QColor(20, 170, 90), QColor(150, 225, 60), QColor(255, 150, 20), QColor(235, 30, 50)};
     double lx = 24;
     const double ly = s.height() - 30;
@@ -661,14 +661,14 @@ QString sceneKey(PreviewScene s)
 QString sceneLabel(PreviewScene s)
 {
     switch (s) {
-    case PreviewScene::Settings: return QStringLiteral("Bureau — Paramètres");
-    case PreviewScene::Power: return QStringLiteral("Bureau — Alimentation");
-    case PreviewScene::User: return QStringLiteral("Bureau — Utilisateur");
+    case PreviewScene::Settings: return QStringLiteral("Desktop — Settings");
+    case PreviewScene::Power: return QStringLiteral("Desktop — Power");
+    case PreviewScene::User: return QStringLiteral("Desktop — User");
     case PreviewScene::Dialog: return QStringLiteral("Dialogue de confirmation");
     case PreviewScene::Notifications: return QStringLiteral("Notifications");
     case PreviewScene::Gallery: return QStringLiteral("Galerie des Them");
-    case PreviewScene::IconBoard: return QStringLiteral("Planche d'icônes");
-    case PreviewScene::Legibility: return QStringLiteral("Carte de lisibilité");
+    case PreviewScene::IconBoard: return QStringLiteral("Icon sheet");
+    case PreviewScene::Legibility: return QStringLiteral("Readability map");
     }
     return {};
 }

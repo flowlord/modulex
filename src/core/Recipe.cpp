@@ -48,12 +48,12 @@ QString Recipe::metaError() const
     static const QRegularExpression idPattern(QString::fromLatin1(osai::kIdPattern));
     const QString id = meta.id.trimmed().toLower();
     if (!idPattern.match(id).hasMatch())
-        return QStringLiteral("Identifiant invalide : 2 à 64 caractères a-z, 0-9, « . », « _ » ou « - », "
-                              "commençant par une lettre ou un chiffre.");
+        return QStringLiteral("Invalid identifier: 2 to 64 characters a-z, 0-9, '.', '_' or '-', "
+                              "starting with a letter or a digit.");
     if (id == QLatin1String(osai::kReservedId))
-        return QStringLiteral("L'identifiant « original » est réservé par OSAI.");
+        return QStringLiteral("The identifier 'original' is reserved by OSAI.");
     if (meta.name.trimmed().isEmpty())
-        return QStringLiteral("Le nom du Them est obligatoire.");
+        return QStringLiteral("The theme name is required.");
     return {};
 }
 
@@ -127,7 +127,7 @@ Recipe Recipe::fromJson(const QJsonObject &o, const QString &baseDir, QStringLis
         if (t && c)
             r.pins[*t] = *c;
         else if (warnings)
-            *warnings << QStringLiteral("Couleur épinglée ignorée : %1").arg(it.key());
+            *warnings << QStringLiteral("Pinned color ignored: %1").arg(it.key());
     }
     r.wallpaperFile = absPath(o.value(QStringLiteral("wallpaper")).toString(), baseDir);
     r.logoFile = absPath(o.value(QStringLiteral("logo")).toString(), baseDir);
@@ -179,7 +179,7 @@ std::optional<Recipe> Recipe::load(const QString &path, QString *error, QStringL
     }
     if (doc.object().value(QStringLiteral("format")).toString() != QLatin1String("ligt-recipe")) {
         if (error)
-            *error = QStringLiteral("Ce fichier n'est pas un projet LIGT.");
+            *error = QStringLiteral("This file is not a LIGT project.");
         return std::nullopt;
     }
     return fromJson(doc.object(), QFileInfo(path).absolutePath(), warnings);

@@ -51,187 +51,187 @@ std::vector<ParamDesc> buildSchema()
     };
     auto C = [](const char *k, const char *l) { return ParamChoice{u(k), u(l)}; };
 
-    group = u("Couleurs");
-    choice("polarity", "Polarité", {C("auto", "Automatique (opposée au fond)"), C("light", "Clair"), C("dark", "Sombre")}, 0,
-           "", "Automatique : textes à l'opposé du fond en clarté, mesurés là où OSAI les dessine.");
-    choice("harmony", "Harmonie de l'accent",
-           {C("opposite", "Opposée (complémentaire)"), C("split", "Complémentaire divisée"), C("triadic", "Triadique"),
-            C("analogous", "Analogue"), C("mono", "Monochrome")},
-           0, "use_seed=0", "Teinte de l'accent par rapport à la teinte dominante du fond.");
-    flag("use_seed", "Imposer la couleur d'accent", false);
-    colour("seed", "Accent imposé", "#1e47e1", "use_seed=1");
-    real("vividness", "Vivacité de l'accent", 0, 100, 1, 80, "%", "use_seed=0");
-    choice("level", "Niveau de lisibilité", {C("aa", "WCAG AA (4,5:1)"), C("aaa", "WCAG AAA (7:1)")}, 0);
-    flag("guarantee", "Garantir la lisibilité", true, "",
-         "Corrige au minimum la clarté d'une couleur choisie à la main si elle devient illisible.");
-    choice("scrim_mode", "Voile de lisibilité", {C("auto", "Automatique"), C("off", "Désactivé"), C("manual", "Manuel")}, 0,
-           "", "Assombrit (ou éclaircit) doucement le fond sous le XMB quand le texte seul ne suffit pas.");
-    real("scrim_amount", "Voile manuel", 0, 90, 1, 0, "%", "scrim_mode=manual");
-    real("scrim_max", "Voile automatique maximal", 0, 90, 1, 70, "%", "scrim_mode=auto");
+    group = u("Colors");
+    choice("polarity", "Polarity", {C("auto", "Automatic (opposite the background)"), C("light", "Light"), C("dark", "Dark")}, 0,
+           "", "Automatic: text lightness opposite the background, measured where OSAI draws it.");
+    choice("harmony", "Accent harmony",
+           {C("opposite", "Opposite (complementary)"), C("split", "Split complementary"), C("triadic", "Triadic"),
+            C("analogous", "Analogous"), C("mono", "Monochrome")},
+           0, "use_seed=0", "Hue of the accent relative to the dominant hue of the background.");
+    flag("use_seed", "Force the accent color", false);
+    colour("seed", "Forced accent", "#1e47e1", "use_seed=1");
+    real("vividness", "Accent vividness", 0, 100, 1, 80, "%", "use_seed=0");
+    choice("level", "Readability level", {C("aa", "WCAG AA (4.5:1)"), C("aaa", "WCAG AAA (7:1)")}, 0);
+    flag("guarantee", "Guarantee readability", true, "",
+         "Minimally corrects the lightness of a hand-picked color if it becomes unreadable.");
+    choice("scrim_mode", "Readability scrim", {C("auto", "Automatic"), C("off", "Off"), C("manual", "Manual")}, 0,
+           "", "Gently darkens (or lightens) the background under the XMB when the text alone is not enough.");
+    real("scrim_amount", "Manual scrim", 0, 90, 1, 0, "%", "scrim_mode=manual");
+    real("scrim_max", "Maximum automatic scrim", 0, 90, 1, 70, "%", "scrim_mode=auto");
 
-    group = u("Forme");
-    choice("shape", "Forme de la plaque",
-           {C("squircle", "Squircle (angles continus)"), C("rounded", "Carré arrondi"), C("circle", "Cercle")}, 0);
-    real("squircle_n", "Rondeur du squircle", 3, 8, 0.1, 5, "", "shape=squircle", "4 : très doux, 6 : plus carré.");
-    real("corner", "Rayon des angles", 0, 50, 1, 24, "%", "shape=rounded");
-    real("margin", "Marge autour de la plaque", 2, 20, 0.5, 7.5, "%", "", "Place pour l'ombre et l'éclat.");
+    group = u("Shape");
+    choice("shape", "Plate shape",
+           {C("squircle", "Squircle (continuous corners)"), C("rounded", "Rounded square"), C("circle", "Circle")}, 0);
+    real("squircle_n", "Squircle roundness", 3, 8, 0.1, 5, "", "shape=squircle", "4: very soft, 6: squarer.");
+    real("corner", "Corner radius", 0, 50, 1, 24, "%", "shape=rounded");
+    real("margin", "Margin around the plate", 2, 20, 0.5, 7.5, "%", "", "Room for the shadow and the glint.");
     real("bevel", "Largeur du biseau", 2, 45, 1, 16, "%");
-    real("glyph_scale", "Taille du pictogramme", 30, 80, 1, 54, "%");
-    real("glyph_offset", "Décalage du pictogramme", -10, 10, 0.5, 0, "%");
+    real("glyph_scale", "Pictogram size", 30, 80, 1, 54, "%");
+    real("glyph_offset", "Pictogram offset", -10, 10, 0.5, 0, "%");
 
-    group = u("Matière");
-    choice("material", "Effet",
-           {C("flat", "Plat dégradé"), C("metal", "Métal (Studio des effets)"), C("liquid", "Verre liquide"),
-            C("frosted", "Verre givré (flou)"), C("clear", "Verre transparent")},
+    group = u("Material");
+    choice("material", "Effect",
+           {C("flat", "Flat gradient"), C("metal", "Metal (Effects Studio)"), C("liquid", "Liquid glass"),
+            C("frosted", "Frosted glass (blur)"), C("clear", "Transparent glass")},
            2);
-    choice("base_color", "Couleur de base", {C("accent", "Accent du thème"), C("surface", "Surface du thème"), C("custom", "Personnalisée")},
+    choice("base_color", "Base color", {C("accent", "Theme accent"), C("surface", "Theme surface"), C("custom", "Custom")},
            0, "material=flat|metal");
-    colour("base_custom", "Couleur de base personnalisée", "#1e47e1", "base_color=custom&material=flat|metal");
-    real("flat_gradient", "Dégradé", 0, 30, 1, 12, "%", "material=flat");
+    colour("base_custom", "Custom base color", "#1e47e1", "base_color=custom&material=flat|metal");
+    real("flat_gradient", "Gradient", 0, 30, 1, 12, "%", "material=flat");
     real("flat_gloss", "Brillance", 0, 100, 1, 45, "%", "material=flat");
-    real("flat_rim", "Liseré lumineux", 0, 100, 1, 40, "%", "material=flat");
+    real("flat_rim", "Light edge", 0, 100, 1, 40, "%", "material=flat");
     choice("metal_type", "Type (composant Metal)",
-           {C("badge", "Badge : cœur clair sous le pictogramme"), C("ring", "Bouton : anneau de métal"), C("full", "Plein : motif sur toute la plaque")},
-           0, "material=metal", "Les types Badge et Circle button du Studio des effets, adaptés aux icônes.");
-    real("metal_core", "Cœur clair", 0, 1, 0.01, 0.94, "", "material=metal&metal_type=badge");
+           {C("badge", "Badge: light core under the pictogram"), C("ring", "Button: metal ring"), C("full", "Solid: pattern over the whole plate")},
+           0, "material=metal", "The Badge and Circle button types of the Effects Studio, adapted to icons.");
+    real("metal_core", "Light core", 0, 1, 0.01, 0.94, "", "material=metal&metal_type=badge");
     real("metal_ring", "Largeur de l'anneau", 4, 30, 0.5, 13, "%", "material=metal&metal_type=ring");
-    choice("metal_color", "Couleur du métal",
-           {C("chromatic", "Chromatique"), C("silver", "Argent"), C("gold", "Or"), C("theme", "Teinte du thème")}, 0,
-           "material=metal;glyph_style=metal", "Préréglages du composant Metal d'osai-ui (clair/sombre selon le thème).");
-    real("metal_strength", "Force du métal", 0, 100, 1, 90, "%", "material=metal;glyph_style=metal");
-    real("metal_scale", "Échelle du motif", 0.6, 4, 0.05, 1.3, "×", "material=metal;glyph_style=metal");
-    real("metal_phase", "Instant figé du motif", 0, 20, 0.05, 0.6, "s", "material=metal;glyph_style=metal",
-         "Image fixe du métal liquide : aucune animation n'est exportée.");
-    real("metal_angle", "Angle des reflets", 0, 180, 1, 90, "°", "material=metal;glyph_style=metal");
+    choice("metal_color", "Metal color",
+           {C("chromatic", "Chromatic"), C("silver", "Silver"), C("gold", "Gold"), C("theme", "Theme tint")}, 0,
+           "material=metal;glyph_style=metal", "Presets of the osai-ui Metal component (light/dark depending on the theme).");
+    real("metal_strength", "Metal strength", 0, 100, 1, 90, "%", "material=metal;glyph_style=metal");
+    real("metal_scale", "Pattern scale", 0.6, 4, 0.05, 1.3, "×", "material=metal;glyph_style=metal");
+    real("metal_phase", "Frozen pattern time", 0, 20, 0.05, 0.6, "s", "material=metal;glyph_style=metal",
+         "Still image of the liquid metal: no animation is exported.");
+    real("metal_angle", "Highlight angle", 0, 180, 1, 90, "°", "material=metal;glyph_style=metal");
     real("metal_distortion", "Distorsion", 0, 1, 0.01, 0.1, "", "material=metal;glyph_style=metal");
     real("metal_contour", "Contour", 0, 1, 0.01, 0.4, "", "material=metal;glyph_style=metal");
-    real("metal_rim", "Liseré supérieur", 0, 1, 0.01, 0.9, "", "material=metal;glyph_style=metal");
-    real("metal_glint", "Éclat", 0, 2, 0.05, 0.7, "×", "material=metal");
-    real("metal_tint_amount", "Teinte du thème", 0, 1, 0.01, 0.55, "", "metal_color=theme");
+    real("metal_rim", "Top edge light", 0, 1, 0.01, 0.9, "", "material=metal;glyph_style=metal");
+    real("metal_glint", "Glint", 0, 2, 0.05, 0.7, "×", "material=metal");
+    real("metal_tint_amount", "Theme tint", 0, 1, 0.01, 0.55, "", "metal_color=theme");
 
-    real("glass_refraction", "Réfraction", 0, 100, 1, 55, "%", "material=liquid");
+    real("glass_refraction", "Refraction", 0, 100, 1, 55, "%", "material=liquid");
     real("glass_dispersion", "Dispersion chromatique", 0, 100, 1, 35, "%", "material=liquid");
     real("glass_zoom", "Grossissement", 100, 140, 1, 108, "%", "material=liquid");
-    real("glass_blur", "Flou du fond", 0, 100, 1, 30, "%", "material=liquid");
-    real("glass_tint", "Teinte (accent)", 0, 100, 1, 16, "%", "material=liquid");
-    real("glass_brightness", "Luminosité", -50, 50, 1, 6, "%", "material=liquid");
-    real("glass_specular", "Reflet spéculaire", 0, 200, 1, 100, "%", "material=liquid");
-    real("glass_rim", "Liseré", 0, 200, 1, 100, "%", "material=liquid");
+    real("glass_blur", "Background blur", 0, 100, 1, 30, "%", "material=liquid");
+    real("glass_tint", "Tint (accent)", 0, 100, 1, 16, "%", "material=liquid");
+    real("glass_brightness", "Brightness", -50, 50, 1, 6, "%", "material=liquid");
+    real("glass_specular", "Specular highlight", 0, 200, 1, 100, "%", "material=liquid");
+    real("glass_rim", "Edge light", 0, 200, 1, 100, "%", "material=liquid");
     real("glass_caustic", "Caustique", 0, 100, 1, 35, "%", "material=liquid");
-    real("glass_edge", "Épaisseur des bords", 0, 100, 1, 50, "%", "material=liquid");
-    real("glass_shininess", "Netteté du reflet", 8, 200, 1, 60, "", "material=liquid");
-    real("glass_opacity", "Opacité (transparence réelle)", 5, 100, 1, 30, "%", "material=liquid&backdrop=transparent");
+    real("glass_edge", "Edge thickness", 0, 100, 1, 50, "%", "material=liquid");
+    real("glass_shininess", "Highlight sharpness", 8, 200, 1, 60, "", "material=liquid");
+    real("glass_opacity", "Opacity (real transparency)", 5, 100, 1, 30, "%", "material=liquid&backdrop=transparent");
 
     choice("frost_tone", "Ton du givre",
-           {C("auto", "Automatique"), C("milk", "Lait (clair)"), C("smoke", "Fumé (sombre)"), C("tinted", "Teinté (accent)")}, 0,
-           "material=frosted", "Lait et fumé reprennent le verre des dossiers d'OSAI Fichiers.");
-    real("frost_amount", "Densité du givre", 0, 100, 1, 60, "%", "material=frosted");
-    real("frost_blur", "Flou du fond", 0, 100, 1, 70, "%", "material=frosted");
+           {C("auto", "Automatic"), C("milk", "Milk (light)"), C("smoke", "Smoke (dark)"), C("tinted", "Tinted (accent)")}, 0,
+           "material=frosted", "Milk and smoke reuse the glass of OSAI's Files folders.");
+    real("frost_amount", "Frost density", 0, 100, 1, 60, "%", "material=frosted");
+    real("frost_blur", "Background blur", 0, 100, 1, 70, "%", "material=frosted");
     real("frost_grain", "Grain", 0, 100, 1, 35, "%", "material=frosted");
     real("frost_sheen", "Reflet", 0, 100, 1, 40, "%", "material=frosted");
-    real("frost_hairline", "Liseré", 0, 100, 1, 70, "%", "material=frosted");
-    real("frost_opacity", "Opacité (transparence réelle)", 10, 100, 1, 80, "%", "material=frosted&backdrop=transparent");
+    real("frost_hairline", "Edge light", 0, 100, 1, 70, "%", "material=frosted");
+    real("frost_opacity", "Opacity (real transparency)", 10, 100, 1, 80, "%", "material=frosted&backdrop=transparent");
 
-    real("clear_tint", "Opacité du corps", 0, 60, 1, 12, "%", "material=clear");
-    real("clear_edge", "Épaisseur des bords", 0, 100, 1, 45, "%", "material=clear");
-    real("clear_specular", "Reflet spéculaire", 0, 200, 1, 120, "%", "material=clear");
-    real("clear_rim", "Liseré", 0, 200, 1, 110, "%", "material=clear");
+    real("clear_tint", "Body opacity", 0, 60, 1, 12, "%", "material=clear");
+    real("clear_edge", "Edge thickness", 0, 100, 1, 45, "%", "material=clear");
+    real("clear_specular", "Specular highlight", 0, 200, 1, 120, "%", "material=clear");
+    real("clear_rim", "Edge light", 0, 200, 1, 110, "%", "material=clear");
     real("clear_caustic", "Caustique", 0, 100, 1, 30, "%", "material=clear");
 
-    choice("backdrop", "Fond vu à travers le verre",
-           {C("adaptive", "Capturé, adaptatif"), C("local", "Capturé à la position active"), C("transparent", "Transparence réelle")}, 0,
+    choice("backdrop", "Background seen through the glass",
+           {C("adaptive", "Captured, adaptive"), C("local", "Captured at the active position"), C("transparent", "Real transparency")}, 0,
            "material=liquid|frosted",
-           "Capturé : le fond d'écran est intégré à l'icône (réfraction, flou). Adaptatif : moyenne de la rangée, "
-           "juste quelle que soit la position de l'icône dans le XMB.");
-    real("backdrop_adapt", "Adaptation à la rangée", 0, 100, 1, 65, "%", "backdrop=adaptive&material=liquid|frosted");
-    flag("small_transparent", "Petites icônes en transparence réelle", true, "material=liquid|frosted",
-         "Les icônes de liste (40 px) défilent verticalement : la transparence réelle y est plus juste.");
+           "Captured: the wallpaper is built into the icon (refraction, blur). Adaptive: average of the row, "
+           "accurate wherever the icon sits in the XMB.");
+    real("backdrop_adapt", "Row adaptation", 0, 100, 1, 65, "%", "backdrop=adaptive&material=liquid|frosted");
+    flag("small_transparent", "Small icons with real transparency", true, "material=liquid|frosted",
+         "List icons (40 px) scroll vertically: real transparency is more accurate there.");
 
-    group = u("Lumière");
-    real("light_angle", "Direction de la lumière", 0, 359, 1, 315, "°", "", "0° : en haut, sens horaire (315° : haut gauche).");
-    real("light_elevation", "Hauteur de la lumière", 10, 80, 1, 42, "°");
+    group = u("Light");
+    real("light_angle", "Light direction", 0, 359, 1, 315, "°", "", "0°: top, clockwise (315°: top left).");
+    real("light_elevation", "Light elevation", 10, 80, 1, 42, "°");
 
-    group = u("Pictogramme");
+    group = u("Pictogram");
     choice("glyph_style", "Style",
-           {C("auto", "Automatique"), C("ink", "Encre"), C("engraved", "Gravé"), C("embossed", "Relief"),
-            C("metal", "Métal"), C("glass", "Verre"), C("none", "Aucun")},
+           {C("auto", "Automatic"), C("ink", "Ink"), C("engraved", "Engraved"), C("embossed", "Embossed"),
+            C("metal", "Metal"), C("glass", "Glass"), C("none", "None")},
            0);
     choice("glyph_ink", "Encre",
-           {C("auto", "Opposée automatique"), C("text", "Texte principal"), C("accent", "Accent"),
-            C("accent_text", "Texte sur accent"), C("white", "Blanc"), C("black", "Noir"), C("custom", "Personnalisée")},
-           0, "", "Opposée automatique : la couleur la plus contrastée avec la plaque, au moins 3:1.");
-    colour("glyph_custom", "Encre personnalisée", "#ffffff", "glyph_ink=custom");
+           {C("auto", "Automatic opposite"), C("text", "Main text"), C("accent", "Accent"),
+            C("accent_text", "Text on accent"), C("white", "White"), C("black", "Black"), C("custom", "Custom")},
+           0, "", "Automatic opposite: the color with the highest contrast against the plate, at least 3:1.");
+    colour("glyph_custom", "Custom ink", "#ffffff", "glyph_ink=custom");
     real("glyph_depth", "Profondeur", 0, 100, 1, 45, "%");
-    real("glyph_shadow", "Ombre du pictogramme", 0, 100, 1, 35, "%");
+    real("glyph_shadow", "Pictogram shadow", 0, 100, 1, 35, "%");
 
-    group = u("Ombre");
-    real("shadow_opacity", "Opacité", 0, 100, 1, 30, "%");
+    group = u("Shadow");
+    real("shadow_opacity", "Opacity", 0, 100, 1, 30, "%");
     real("shadow_blur", "Flou", 0, 20, 0.5, 4.5, "%");
-    real("shadow_offset", "Décalage vertical", 0, 10, 0.25, 2.2, "%");
+    real("shadow_offset", "Vertical offset", 0, 10, 0.25, 2.2, "%");
 
-    group = u("Filtres");
+    group = u("Filters");
     choice("filter", "Filtre",
-           {C("none", "Aucun"), C("mono", "Noir et blanc"), C("sepia", "Sépia"), C("vintage", "Vintage"),
-            C("duotone", "Duotone"), C("pastel", "Pastel"), C("vivid", "Éclatant"), C("cold", "Froid"), C("warm", "Chaud"),
-            C("posterize", "Postérisation"), C("pixel", "Pixel art"), C("invert", "Négatif")},
-           0, "", "Filtres classiques, appliqués après les effets (image fixe). Le voile de lisibilité "
-                  "et les couleurs opposées sont calculés après le filtre du fond : les textes restent lisibles.");
+           {C("none", "None"), C("mono", "Black & white"), C("sepia", "Sepia"), C("vintage", "Vintage"),
+            C("duotone", "Duotone"), C("pastel", "Pastel"), C("vivid", "Vivid"), C("cold", "Cool"), C("warm", "Warm"),
+            C("posterize", "Posterize"), C("pixel", "Pixel art"), C("invert", "Negative")},
+           0, "", "Classic filters, applied after the effects (still image). The readability scrim "
+                  "and the opposite colors are computed after the wallpaper filter: text stays readable.");
     {
         const char *on = "filter=mono|sepia|vintage|duotone|pastel|vivid|cold|warm|posterize|pixel|invert";
-        choice("filter_target", "Appliquer à",
-               {C("all", "Icônes et fond d'écran"), C("icons", "Icônes"), C("wall", "Fond d'écran")}, 0, on);
-        real("filter_amount", "Intensité du filtre", 0, 100, 1, 100, "%", on);
+        choice("filter_target", "Apply to",
+               {C("all", "Icons and wallpaper"), C("icons", "Icons"), C("wall", "Wallpaper")}, 0, on);
+        real("filter_amount", "Filter strength", 0, 100, 1, 100, "%", on);
     }
-    integer("filter_levels", "Niveaux par couleur", 2, 8, 4, "filter=posterize");
-    real("filter_pixel", "Taille des pixels", 2, 15, 0.5, 6, "%", "filter=pixel",
-         "Côté d'un pixel en % de l'icône ; sur le fond d'écran, en quart de % de sa hauteur.");
-    colour("filter_dark", "Couleur des ombres", "#1d1a4f", "filter=duotone");
-    colour("filter_light", "Couleur des lumières", "#ffb07a", "filter=duotone");
+    integer("filter_levels", "Levels per channel", 2, 8, 4, "filter=posterize");
+    real("filter_pixel", "Pixel size", 2, 15, 0.5, 6, "%", "filter=pixel",
+         "Block size in % of the icon; on the wallpaper, in quarters of a % of its height.");
+    colour("filter_dark", "Shadow color", "#1d1a4f", "filter=duotone");
+    colour("filter_light", "Highlight color", "#ffb07a", "filter=duotone");
 
-    group = u("Fond d'écran");
+    group = u("Wallpaper");
     choice("wall_source", "Source",
-           {C("image", "Image importée"), C("gradient", "Dégradé"), C("aurora", "Aurore"), C("metal", "Métal liquide"),
+           {C("image", "Imported image"), C("gradient", "Gradient"), C("aurora", "Aurora"), C("metal", "Liquid metal"),
             C("bubbles", "Bulles de verre")},
            2);
     real("wall_focus_x", "Point focal horizontal", 0, 100, 1, 50, "%", "wall_source=image");
     real("wall_focus_y", "Point focal vertical", 0, 100, 1, 50, "%", "wall_source=image");
     real("wall_zoom", "Zoom", 100, 300, 1, 100, "%", "wall_source=image");
-    real("gen_hue", "Teinte du fond généré", 0, 359, 1, 264, "°", "wall_source=gradient|aurora|metal|bubbles",
-         "264° : bleu d'OSAI. L'accent du thème est ensuite déduit de cette teinte (harmonie).");
-    integer("gen_seed", "Graine", 0, 9999, 22, "wall_source=aurora|bubbles|gradient");
-    real("gen_angle", "Angle du dégradé", 0, 359, 1, 35, "°", "wall_source=gradient");
-    real("gen_scale", "Échelle", 20, 300, 1, 100, "%", "wall_source=gradient|aurora|metal|bubbles");
-    real("gen_intensity", "Intensité", 0, 100, 1, 80, "%", "wall_source=gradient|aurora|metal|bubbles");
+    real("gen_hue", "Generated wallpaper hue", 0, 359, 1, 264, "°", "wall_source=gradient|aurora|metal|bubbles",
+         "264°: OSAI blue. The theme accent is then derived from this hue (harmony).");
+    integer("gen_seed", "Seed", 0, 9999, 22, "wall_source=aurora|bubbles|gradient");
+    real("gen_angle", "Gradient angle", 0, 359, 1, 35, "°", "wall_source=gradient");
+    real("gen_scale", "Scale", 20, 300, 1, 100, "%", "wall_source=gradient|aurora|metal|bubbles");
+    real("gen_intensity", "Intensity", 0, 100, 1, 80, "%", "wall_source=gradient|aurora|metal|bubbles");
     real("gen_phase", "Variante", 0, 20, 0.05, 3, "", "wall_source=aurora|metal");
-    real("wall_brightness", "Luminosité", -100, 100, 1, 0, "%");
+    real("wall_brightness", "Brightness", -100, 100, 1, 0, "%");
     real("wall_contrast", "Contraste", -100, 100, 1, 0, "%");
     real("wall_saturation", "Saturation", -100, 100, 1, 0, "%");
-    real("wall_tint", "Teinte", 0, 100, 1, 0, "%");
-    colour("wall_tint_color", "Couleur de la teinte", "#1e47e1");
+    real("wall_tint", "Tint", 0, 100, 1, 0, "%");
+    colour("wall_tint_color", "Tint color", "#1e47e1");
     real("wall_vignette", "Vignette", 0, 100, 1, 0, "%");
     real("wall_grain", "Grain", 0, 100, 1, 0, "%");
 
     group = u("Export");
-    choice("osai_version", "Version d'OSAI visée",
+    choice("osai_version", "Target OSAI version",
            {C("osai22", "OSAI 22 (shell_major 22, cible osai)"), C("osai21", "OSAI 21 et 22 (shell_major 21, cible osai-desktop)")}, 0,
-           "", "OSAI 22 accepte les deux ; OSAI 21 refuse shell_major 22 et la cible « osai ».");
-    choice("export_bg_size", "Définition du fond",
+           "", "OSAI 22 accepts both; OSAI 21 rejects shell_major 22 and the 'osai' target.");
+    choice("export_bg_size", "Wallpaper resolution",
            {C("1920x1080", "1920 × 1080"), C("2560x1440", "2560 × 1440"), C("3840x2160", "3840 × 2160 (4K)")}, 0);
-    choice("export_bg_format", "Format du fond", {C("jpg", "JPEG"), C("png", "PNG")}, 0);
-    integer("export_jpeg_quality", "Qualité JPEG", 70, 100, 92, "export_bg_format=jpg");
-    choice("export_icon_large", "Taille des icônes de catégorie", {C("256", "256 px"), C("512", "512 px"), C("1024", "1024 px")}, 1);
-    choice("export_icon_small", "Taille des petites icônes", {C("128", "128 px"), C("256", "256 px"), C("512", "512 px")}, 1);
-    flag("set_explorer", "Icône eXplorer", true);
-    flag("set_agent", "Icône Agent statique", false, "",
-         "OSAI affiche par défaut l'icône animée native Thinking orbs : la remplacer reste un choix explicite.");
-    flag("set_interface", "Icônes d'interface", true, "", "Crédits, informations, déconnexion, Wi-Fi, veille, redémarrer, verrouiller, dossier vide, inconnue.");
-    flag("set_submenus", "Sous-menus Paramètres (SMn)", true, "",
-         "Les 21 icônes SMn affichées par OSAI 22 ; les anciens noms (SM1, SM11, SM14, SM17, SM26–SM28) ne sont plus exportés.");
-    flag("include_recipe", "Joindre le projet LIGT", true, "",
-         "Permet de rouvrir et modifier le Them dans LIGT ; OSAI ignore ce fichier.");
-    choice("preview_scene", "Aperçu de la galerie",
-           {C("settings", "Bureau — Paramètres"), C("power", "Bureau — Alimentation"), C("user", "Bureau — Utilisateur"),
-            C("dialog", "Dialogue"), C("notifications", "Notifications"), C("gallery", "Galerie des Them")},
+    choice("export_bg_format", "Wallpaper format", {C("jpg", "JPEG"), C("png", "PNG")}, 0);
+    integer("export_jpeg_quality", "JPEG quality", 70, 100, 92, "export_bg_format=jpg");
+    choice("export_icon_large", "Category icon size", {C("256", "256 px"), C("512", "512 px"), C("1024", "1024 px")}, 1);
+    choice("export_icon_small", "Small icon size", {C("128", "128 px"), C("256", "256 px"), C("512", "512 px")}, 1);
+    flag("set_explorer", "eXplorer icon", true);
+    flag("set_agent", "Static Agent icon", false, "",
+         "OSAI shows its native animated Thinking orbs icon by default: replacing it remains an explicit choice.");
+    flag("set_interface", "Interface icons", true, "", "Credits, information, sign out, Wi-Fi, sleep, restart, lock, empty folder, unknown.");
+    flag("set_submenus", "Settings submenus (SMn)", true, "",
+         "The 21 SMn icons displayed by OSAI 22; legacy names (SM1, SM11, SM14, SM17, SM26–SM28) are no longer exported.");
+    flag("include_recipe", "Embed the LIGT project", true, "",
+         "Allows reopening and editing the theme in LIGT; OSAI ignores this file.");
+    choice("preview_scene", "Gallery preview",
+           {C("settings", "Desktop — Settings"), C("power", "Desktop — Power"), C("user", "Desktop — User"),
+            C("dialog", "Dialog"), C("notifications", "Notifications"), C("gallery", "Theme gallery")},
            0);
     return v;
 }
@@ -383,7 +383,7 @@ bool ParamValues::set(const QString &key, const QVariant &value, QString *error)
         return false;
     };
     if (!d)
-        return fail(QStringLiteral("Réglage inconnu : %1").arg(key));
+        return fail(QStringLiteral("Unknown setting: %1").arg(key));
     switch (d->type) {
     case ParamType::Choice: {
         const QString k = value.toString();
@@ -398,11 +398,11 @@ bool ParamValues::set(const QString &key, const QVariant &value, QString *error)
             m_values.insert(key, d->choices[size_t(idx)].key);
             return true;
         }
-        return fail(QStringLiteral("Valeur « %1 » invalide pour %2").arg(k, key));
+        return fail(QStringLiteral("Invalid value '%1' for %2").arg(k, key));
     }
     case ParamType::Color: {
         if (!color::fromHex(value.toString()))
-            return fail(QStringLiteral("Couleur invalide pour %1 : %2 (#RRGGBB ou #AARRGGBB)").arg(key, value.toString()));
+            return fail(QStringLiteral("Invalid color for %1: %2 (#RRGGBB or #AARRGGBB)").arg(key, value.toString()));
         m_values.insert(key, value.toString().toLower());
         return true;
     }
@@ -415,7 +415,7 @@ bool ParamValues::set(const QString &key, const QVariant &value, QString *error)
         else if (t == QLatin1String("false") || t == QLatin1String("0") || t == QLatin1String("non"))
             m_values.insert(key, false);
         else
-            return fail(QStringLiteral("Booléen attendu pour %1").arg(key));
+            return fail(QStringLiteral("Boolean expected for %1").arg(key));
         return true;
     }
     case ParamType::Int:
@@ -423,7 +423,7 @@ bool ParamValues::set(const QString &key, const QVariant &value, QString *error)
         bool ok = false;
         const double x = value.toDouble(&ok);
         if (!ok || !std::isfinite(x))
-            return fail(QStringLiteral("Nombre attendu pour %1").arg(key));
+            return fail(QStringLiteral("Number expected for %1").arg(key));
         const double c = std::clamp(x, d->min, d->max);
         if (d->type == ParamType::Int)
             m_values.insert(key, int(std::lround(c)));

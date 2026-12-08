@@ -20,13 +20,13 @@ public:
         i.software = a.warp;
         const QString name = QString::fromStdWString(a.description).trimmed();
         if (a.warp)
-            i.name = QStringLiteral("WARP — Direct3D 11 logiciel (aucune carte compatible)");
+            i.name = QStringLiteral("WARP — software Direct3D 11 (no compatible graphics card)");
         else
-            i.name = QStringLiteral("GPU Direct3D 11 — %1 (%2 Mio)").arg(name).arg(a.dedicatedVideoMemory / (1024 * 1024));
-        i.name += a.precompiledShaders ? QStringLiteral(" · shaders précompilés (fxc)")
-                                       : QStringLiteral(" · shaders compilés au lancement (cache disque)");
+            i.name = QStringLiteral("Direct3D 11 GPU — %1 (%2 MiB)").arg(name).arg(a.dedicatedVideoMemory / (1024 * 1024));
+        i.name += a.precompiledShaders ? QStringLiteral(" · precompiled shaders (fxc)")
+                                       : QStringLiteral(" · shaders compiled at launch (disk cache)");
         if (m_failed)
-            i.name += QStringLiteral(" — périphérique perdu, rendu CPU");
+            i.name += QStringLiteral(" — device lost, CPU rendering");
         return i;
     }
 

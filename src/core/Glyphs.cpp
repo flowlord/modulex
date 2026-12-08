@@ -365,13 +365,13 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
              g.fill(svgPath("M 6.4 18.0 C 7.6 15.9 9.6 14.8 12 14.8 C 14.4 14.8 16.4 15.9 17.6 18.0 "
                             "C 16.1 19.6 14.2 20.4 12 20.4 C 9.8 20.4 7.9 19.6 6.4 18.0 Z"));
          }}},
-        {QStringLiteral("settings"), {"Paramètres (engrenage)", [](G &g) {
+        {QStringLiteral("settings"), {"Settings (gear)", [](G &g) {
              g.fillRound(gear(12, 12, 10.0, 7.7, 8, 1.35, 2.0), 1.1);
              g.erase(circle(12, 12, 3.4));
          }}},
         {QStringLiteral("photo"), {"Photo", photoShape}},
         {QStringLiteral("music"), {"Musique", musicShape}},
-        {QStringLiteral("video"), {"Vidéo (lecture)", [](G &g) {
+        {QStringLiteral("video"), {"Video (play)", [](G &g) {
              g.fill(rrect(2.5, 5.0, 19.0, 14.0, 3.2));
              const QPainterPath play = poly({{10.0, 8.9}, {15.6, 12.0}, {10.0, 15.1}}, true);
              g.erase(play);
@@ -391,8 +391,8 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
              g.fill(rrect(3.2, 13.2, 7.6, 7.6, 2.2));
              g.fill(rrect(13.2, 13.2, 7.6, 7.6, 2.2));
          }}},
-        {QStringLiteral("power"), {"Marche/arrêt", powerShape}},
-        {QStringLiteral("chip"), {"Processeur (système)", [](G &g) {
+        {QStringLiteral("power"), {"On/off", powerShape}},
+        {QStringLiteral("chip"), {"Processor (system)", [](G &g) {
              g.fill(rrect(6.0, 6.0, 12.0, 12.0, 2.2));
              g.erase(rrect(8.9, 8.9, 6.2, 6.2, 1.0));
              g.fill(rrect(10.3, 10.3, 3.4, 3.4, 0.7));
@@ -403,9 +403,9 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
                  g.stroke(line(19.0, t, 21.2, t), 1.5);
              }
          }}},
-        {QStringLiteral("folder"), {"Dossier", [](G &g) { folderShape(g, false); }}},
-        {QStringLiteral("folder_open"), {"Dossier vide", [](G &g) { folderShape(g, true); }}},
-        {QStringLiteral("sparkles"), {"Étincelles (agent)", [](G &g) {
+        {QStringLiteral("folder"), {"Folder", [](G &g) { folderShape(g, false); }}},
+        {QStringLiteral("folder_open"), {"Empty folder", [](G &g) { folderShape(g, true); }}},
+        {QStringLiteral("sparkles"), {"Sparkles (agent)", [](G &g) {
              g.fill(sparkle(10.4, 13.2, 8.6));
              g.fill(sparkle(18.4, 5.6, 3.6));
          }}},
@@ -415,12 +415,12 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
                               "C 14.8 10.6 14.0 11.2 13.0 11.8 C 12.4 12.2 12.0 12.6 12.0 13.6"), 1.9);
              g.fill(circle(12, 16.9, 1.25));
          }}},
-        {QStringLiteral("star"), {"Étoile", starShape}},
+        {QStringLiteral("star"), {"Star", starShape}},
         {QStringLiteral("info"), {"Information", infoShape}},
-        {QStringLiteral("logout"), {"Déconnexion", logoutShape}},
+        {QStringLiteral("logout"), {"Log out", logoutShape}},
         {QStringLiteral("wifi"), {"Wi-Fi", wifiShape}},
         {QStringLiteral("moon"), {"Lune (veille)", moonShape}},
-        {QStringLiteral("restart"), {"Redémarrer", [](G &g) {
+        {QStringLiteral("restart"), {"Restart", [](G &g) {
              g.stroke(arc(12, 12.4, 7.6, 30, 330), 2.2, Qt::FlatCap);
              g.fill(arcArrowHead(12, 12.4, 7.6, 330, 3.2));
          }}},
@@ -445,7 +445,7 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
              g.stroke(line(2.8, 16.0, 7.2, 16.0), 1.9);
          }}},
         {QStringLiteral("bell"), {"Cloche", bellShape}},
-        {QStringLiteral("bell_off"), {"Cloche barrée", [](G &g) {
+        {QStringLiteral("bell_off"), {"Crossed bell", [](G &g) {
              bellShape(g);
              g.eraseStroke(line(3.6, 3.6, 20.4, 20.4), 3.8);
              g.stroke(line(3.6, 3.6, 20.4, 20.4), 1.9);
@@ -460,7 +460,7 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
              g.erase(circle(17.4, 10.6, 1.45));
          }}},
         {QStringLiteral("refresh"), {"Actualiser", [](G &g) { refreshArrows(g, 12, 12, 7.8, 2.0); }}},
-        {QStringLiteral("sliders"), {"Réglages (curseurs)", [](G &g) {
+        {QStringLiteral("sliders"), {"Settings (sliders)", [](G &g) {
              const double ys[3] = {6.5, 12.0, 17.5}, xs[3] = {15.0, 8.5, 13.0};
              for (int i = 0; i < 3; ++i)
                  g.stroke(line(3.6, ys[i], 20.4, ys[i]), 1.9);
@@ -469,7 +469,7 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
                  g.fill(circle(xs[i], ys[i], 2.6));
              }
          }}},
-        {QStringLiteral("nodes"), {"Réseau (nœuds)", [](G &g) {
+        {QStringLiteral("nodes"), {"Network (nodes)", [](G &g) {
              const QPointF a(12, 5.4), b(5.4, 17.8), c(18.6, 17.8);
              g.stroke(line(a.x(), a.y(), b.x(), b.y()), 1.8);
              g.stroke(line(a.x(), a.y(), c.x(), c.y()), 1.8);
@@ -479,7 +479,7 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
                  g.fill(circle(q.x(), q.y(), 2.6));
              }
          }}},
-        {QStringLiteral("monitor"), {"Écran", [](G &g) {
+        {QStringLiteral("monitor"), {"Screen", [](G &g) {
              g.stroke(rrect(2.6, 4.0, 18.8, 12.6, 2.2), 1.9);
              g.stroke(line(12, 16.8, 12, 19.6), 1.9);
              g.stroke(line(8.0, 20.0, 16.0, 20.0), 1.9);
@@ -496,7 +496,7 @@ const std::map<QString, std::pair<const char *, GlyphFn>> &glyphTable()
              g.stroke(circle(10.4, 10.4, 6.6), 2.1);
              g.stroke(line(15.4, 15.4, 20.6, 20.6), 2.6);
          }}},
-        {QStringLiteral("apps_gear"), {"Applications système", [](G &g) {
+        {QStringLiteral("apps_gear"), {"System apps", [](G &g) {
              g.fill(rrect(3.2, 3.2, 7.4, 7.4, 2.0));
              g.fill(rrect(13.4, 3.2, 7.4, 7.4, 2.0));
              g.fill(rrect(3.2, 13.4, 7.4, 7.4, 2.0));
@@ -603,7 +603,7 @@ QImage renderGlyphMask(const GlyphSource &source, int canvas, const QRectF &box,
         }
     } else if (!drawBuiltinGlyph(p, source.builtin, box)) {
         if (error)
-            *error = QStringLiteral("Pictogramme inconnu : %1").arg(source.builtin);
+            *error = QStringLiteral("Unknown pictogram: %1").arg(source.builtin);
         p.end();
         return {};
     }

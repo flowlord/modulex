@@ -14,18 +14,18 @@ struct TokenInfo {
 };
 
 const TokenInfo kTokens[kTokenCount] = {
-    {"textPrimary", "Texte principal", "Entrées du XMB, nom de catégorie, heure, titres des panneaux"},
-    {"textSecondary", "Texte secondaire", "Descriptions, messages des dialogues, corps des notifications"},
-    {"textDim", "Texte discret", "Date, indicateurs, entrées désactivées, libellés discrets"},
-    {"accent", "Accent", "Icône Agent, réseau actif, volume, bordures actives, bouton confirmé"},
-    {"danger", "Danger", "Notification urgente, batterie faible, bouton fermer survolé"},
-    {"plateSelected", "Plaque de sélection", "Fond de l'entrée sélectionnée du XMB et des boutons"},
-    {"hairline", "Liseré", "Bordures des panneaux, cartes et boutons"},
-    {"surface", "Surface", "Panneaux, dialogues, notifications, dégradé de la barre d'état"},
-    {"surfaceAlt", "Surface secondaire", "Cartes de la galerie, champ de recherche, actions"},
-    {"overlay", "Voile", "Voile derrière les dialogues, ombre des textes en relief (thème sombre)"},
-    {"accentText", "Texte sur accent", "Numéros de la barre d'applications, croix de fermeture survolée"},
-    {"backgroundBase", "Fond de base", "Fenêtre, bandes autour du fond (thème clair), démarrage"},
+    {"textPrimary", "Main text", "XMB entries, category name, clock, panel titles"},
+    {"textSecondary", "Secondary text", "Descriptions, dialog messages, notification bodies"},
+    {"textDim", "Dim text", "Date, indicators, disabled entries, subtle labels"},
+    {"accent", "Accent", "Agent icon, active network, volume, active borders, confirmed button"},
+    {"danger", "Danger", "Urgent notification, low battery, close button when hovered"},
+    {"plateSelected", "Selection plate", "Background of the selected XMB entry and of buttons"},
+    {"hairline", "Hairline", "Borders of panels, cards and buttons"},
+    {"surface", "Surface", "Panels, dialogs, notifications, status bar gradient"},
+    {"surfaceAlt", "Secondary surface", "Gallery cards, search field, actions"},
+    {"overlay", "Scrim", "Scrim behind dialogs, shadow of embossed text (dark theme)"},
+    {"accentText", "Text on accent", "Application bar numbers, close cross when hovered"},
+    {"backgroundBase", "Base background", "Window, bands around the wallpaper (light theme), start-up"},
 };
 
 Rgba opaqueOver(const Rgba &c, const Rgba &under) { return color::opaque(color::over(c, color::opaque(under))); }
@@ -123,32 +123,32 @@ const std::vector<ContrastRule> &contrastRules()
         using B = BgKind;
         const RuleKind txt = RuleKind::Text, gfx = RuleKind::Graphic, deco = RuleKind::Decorative;
         // Sur le fond d'écran (XmbItem.qml, XmbCategory.qml, StatusBar.qml).
-        add("xmb-items", "Entrées du XMB sur le fond (17 px, opacité 72 %)", T::TextPrimary, 0.72f, B::Wallpaper, "list", T::Surface, 4.5f, 7.0f, txt);
-        add("xmb-selected", "Entrée sélectionnée sur sa plaque (22 px)", T::TextPrimary, 1.0f, B::PlateOverWallpaper, "selectedRow", T::Surface, 4.5f, 7.0f, txt);
-        add("xmb-desc", "Description de l'entrée (13 px, opacité 84 %)", T::TextSecondary, 0.84f, B::PlateOverWallpaper, "selectedRow", T::Surface, 4.5f, 7.0f, txt);
-        add("cat-label", "Nom de la catégorie sur le fond (15 px)", T::TextPrimary, 1.0f, B::Wallpaper, "categoryLabel", T::Surface, 4.5f, 7.0f, txt);
-        add("clock", "Heure de la barre d'état (17 px gras)", T::TextPrimary, 1.0f, B::StatusBar, "statusBar", T::Surface, 4.5f, 7.0f, txt);
-        add("status-dim", "Date et indicateurs (12–13 px)", T::TextDim, 1.0f, B::StatusBar, "statusBar", T::Surface, 4.5f, 7.0f, txt);
-        add("status-accent", "Indicateur réseau actif (graphique)", T::Accent, 1.0f, B::StatusBar, "statusBar", T::Surface, 3.0f, 3.0f, gfx);
-        add("agent-icon", "Icône animée Agent sur le fond (accent)", T::Accent, 1.0f, B::Wallpaper, "categoryRow", T::Surface, 3.0f, 3.0f, gfx);
+        add("xmb-items", "XMB entries over the wallpaper (17 px, 72 % opacity)", T::TextPrimary, 0.72f, B::Wallpaper, "list", T::Surface, 4.5f, 7.0f, txt);
+        add("xmb-selected", "Selected entry on its plate (22 px)", T::TextPrimary, 1.0f, B::PlateOverWallpaper, "selectedRow", T::Surface, 4.5f, 7.0f, txt);
+        add("xmb-desc", "Entry description (13 px, 84 % opacity)", T::TextSecondary, 0.84f, B::PlateOverWallpaper, "selectedRow", T::Surface, 4.5f, 7.0f, txt);
+        add("cat-label", "Category name over the wallpaper (15 px)", T::TextPrimary, 1.0f, B::Wallpaper, "categoryLabel", T::Surface, 4.5f, 7.0f, txt);
+        add("clock", "Status bar clock (17 px bold)", T::TextPrimary, 1.0f, B::StatusBar, "statusBar", T::Surface, 4.5f, 7.0f, txt);
+        add("status-dim", "Date and indicators (12–13 px)", T::TextDim, 1.0f, B::StatusBar, "statusBar", T::Surface, 4.5f, 7.0f, txt);
+        add("status-accent", "Active network indicator (graphic)", T::Accent, 1.0f, B::StatusBar, "statusBar", T::Surface, 3.0f, 3.0f, gfx);
+        add("agent-icon", "Animated Agent icon over the wallpaper (accent)", T::Accent, 1.0f, B::Wallpaper, "categoryRow", T::Surface, 3.0f, 3.0f, gfx);
         // Panneaux (DialogPanel, NotificationCard, ThemePanel, SearchPanel…).
-        add("panel-title", "Titres des panneaux et dialogues", T::TextPrimary, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
-        add("panel-text", "Messages des dialogues, corps des notifications", T::TextSecondary, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
-        add("panel-dim", "Libellés discrets des panneaux (9–13 px)", T::TextDim, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
-        add("card-title", "Nom des cartes de la galerie des Them", T::TextPrimary, 1.0f, B::Token, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
-        add("card-text", "Auteur des cartes", T::TextSecondary, 1.0f, B::Token, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
-        add("card-dim", "Fichier des cartes (11 px)", T::TextDim, 1.0f, B::Token, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
-        add("card-selected", "Carte sélectionnée", T::TextPrimary, 1.0f, B::PlateOverToken, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
-        add("button-selected", "Bouton sélectionné d'un dialogue", T::TextPrimary, 1.0f, B::PlateOverToken, "", T::Surface, 4.5f, 7.0f, txt);
-        add("button-accent", "Bouton de confirmation (texte accent, 15 px)", T::Accent, 1.0f, B::PlateOverToken, "", T::Surface, 4.5f, 7.0f, txt);
-        add("accent-ui", "Volume, bordures actives (accent sur surface)", T::Accent, 1.0f, B::Token, "", T::Surface, 3.0f, 3.0f, gfx);
-        add("accent-text", "Texte sur l'accent (11 px gras)", T::AccentText, 1.0f, B::Token, "", T::Accent, 4.5f, 7.0f, txt);
-        add("danger-text", "Titre d'une notification urgente (14 px)", T::Danger, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
+        add("panel-title", "Panel and dialog titles", T::TextPrimary, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
+        add("panel-text", "Dialog messages, notification bodies", T::TextSecondary, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
+        add("panel-dim", "Subtle panel labels (9–13 px)", T::TextDim, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
+        add("card-title", "Gallery card titles", T::TextPrimary, 1.0f, B::Token, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
+        add("card-text", "Card author", T::TextSecondary, 1.0f, B::Token, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
+        add("card-dim", "Card file name (11 px)", T::TextDim, 1.0f, B::Token, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
+        add("card-selected", "Selected card", T::TextPrimary, 1.0f, B::PlateOverToken, "", T::SurfaceAlt, 4.5f, 7.0f, txt);
+        add("button-selected", "Selected dialog button", T::TextPrimary, 1.0f, B::PlateOverToken, "", T::Surface, 4.5f, 7.0f, txt);
+        add("button-accent", "Confirmation button (accent text, 15 px)", T::Accent, 1.0f, B::PlateOverToken, "", T::Surface, 4.5f, 7.0f, txt);
+        add("accent-ui", "Volume, active borders (accent on surface)", T::Accent, 1.0f, B::Token, "", T::Surface, 3.0f, 3.0f, gfx);
+        add("accent-text", "Text on accent (11 px bold)", T::AccentText, 1.0f, B::Token, "", T::Accent, 4.5f, 7.0f, txt);
+        add("danger-text", "Urgent notification title (14 px)", T::Danger, 1.0f, B::Token, "", T::Surface, 4.5f, 7.0f, txt);
         add("danger-status", "Batterie faible (graphique)", T::Danger, 1.0f, B::StatusBar, "statusBar", T::Surface, 3.0f, 3.0f, gfx);
-        add("danger-close", "Croix de fermeture survolée (texte sur danger)", T::AccentText, 1.0f, B::Token, "", T::Danger, 3.0f, 3.0f, gfx);
-        add("boot", "Écran de démarrage (texte sur fond de base)", T::TextPrimary, 1.0f, B::Token, "", T::BackgroundBase, 4.5f, 7.0f, txt);
-        add("hairline", "Liserés visibles sur les panneaux", T::Hairline, 1.0f, B::Token, "", T::Surface, 1.3f, 1.3f, deco);
-        add("selection-visible", "Sélection visible sur les panneaux", T::PlateSelected, 1.0f, B::Token, "", T::Surface, 1.15f, 1.15f, deco);
+        add("danger-close", "Close cross when hovered (text on danger)", T::AccentText, 1.0f, B::Token, "", T::Danger, 3.0f, 3.0f, gfx);
+        add("boot", "Start-up screen (text on base background)", T::TextPrimary, 1.0f, B::Token, "", T::BackgroundBase, 4.5f, 7.0f, txt);
+        add("hairline", "Hairlines visible on panels", T::Hairline, 1.0f, B::Token, "", T::Surface, 1.3f, 1.3f, deco);
+        add("selection-visible", "Selection visible on panels", T::PlateSelected, 1.0f, B::Token, "", T::Surface, 1.15f, 1.15f, deco);
         return r;
     }();
     return rules;

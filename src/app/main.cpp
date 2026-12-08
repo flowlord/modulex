@@ -87,16 +87,16 @@ int main(int argc, char **argv)
     ligt::installPreviewFonts(); // police d'OSAI pour l'aperçu
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Logiciel Interne Générateur de Thèmes OSAI"));
+    parser.setApplicationDescription(QStringLiteral("Internal Theme Generator for OSAI"));
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addOption({QStringLiteral("renderer"),
-                      QStringLiteral("auto (GPU haute performance), eco (GPU économe), warp ou cpu."),
-                      QStringLiteral("moteur"), QStringLiteral("auto")});
+                      QStringLiteral("auto (high-performance GPU), eco (power-saving GPU), warp or cpu."),
+                      QStringLiteral("engine"), QStringLiteral("auto")});
     parser.addOption({QStringLiteral("smoke-test"),
-                      QStringLiteral("Test de fumée : capture la fenêtre après le premier aperçu, puis quitte."),
+                      QStringLiteral("Smoke test: capture the window after the first preview, then quit."),
                       QStringLiteral("capture.png")});
-    parser.addPositionalArgument(QStringLiteral("fichier"), QStringLiteral("Projet .ligt.json ou Them .them à ouvrir."));
+    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("Project .ligt.json or theme .them to open."));
     parser.process(app);
 
     ligt::MainWindow window(ligt::rendererPreferenceFromString(parser.value(QStringLiteral("renderer"))));

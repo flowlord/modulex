@@ -19,23 +19,23 @@
 namespace ligt {
 
 namespace {
-const char *kFileFilter = "Pictogrammes (*.svg *.png *.webp *.jpg *.jpeg *.bmp *.gif)";
+const char *kFileFilter = "Pictograms (*.svg *.png *.webp *.jpg *.jpeg *.bmp *.gif)";
 }
 
 IconsPanel::IconsPanel(QWidget *parent) : QWidget(parent)
 {
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
-    auto *help = new QLabel(QStringLiteral("Chaque icône reçoit la forme arrondie, la matière et l'encre opposée choisies. "
-                                           "Remplacez le pictogramme par un dessin intégré ou un fichier SVG/PNG ; "
-                                           "un PNG sans transparence est lu par sa luminance."),
+    auto *help = new QLabel(QStringLiteral("Each icon gets the chosen rounded shape, material and opposite ink. "
+                                           "Replace the pictogram with a built-in drawing or an SVG/PNG file; "
+                                           "a PNG without transparency is read by its luminance."),
                             this);
     help->setWordWrap(true);
     v->addWidget(help);
 
     const auto &slotList = iconSlots();
     m_table = new QTableWidget(int(slotList.size()) - 1, 3, this);
-    m_table->setHorizontalHeaderLabels({QStringLiteral("Icône"), QStringLiteral("Emplacement"), QStringLiteral("Pictogramme")});
+    m_table->setHorizontalHeaderLabels({QStringLiteral("Icon"), QStringLiteral("Slot"), QStringLiteral("Pictogram")});
     m_table->verticalHeader()->hide();
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
@@ -57,10 +57,10 @@ IconsPanel::IconsPanel(QWidget *parent) : QWidget(parent)
         h->setContentsMargins(2, 0, 2, 0);
         auto *combo = new QComboBox(cell);
         combo->setObjectName(slot.key);
-        combo->addItem(QStringLiteral("Par défaut (%1)").arg(slot.glyph), QString());
+        combo->addItem(QStringLiteral("Default (%1)").arg(slot.glyph), QString());
         for (const GlyphInfo &g : builtinGlyphs())
             combo->addItem(g.label, g.id);
-        combo->addItem(QStringLiteral("Fichier…"), QStringLiteral("@file"));
+        combo->addItem(QStringLiteral("File…"), QStringLiteral("@file"));
         h->addWidget(combo);
         m_table->setCellWidget(row, 2, cell);
         const QString key = slot.key;
@@ -70,12 +70,12 @@ IconsPanel::IconsPanel(QWidget *parent) : QWidget(parent)
             GlyphOverride ov;
             const QString id = combo->currentData().toString();
             if (id == QLatin1String("@file")) {
-                const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Pictogramme pour %1").arg(key), QString(),
+                const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Pictogram for %1").arg(key), QString(),
                                                                   QString::fromLatin1(kFileFilter));
                 if (path.isEmpty())
                     return;
                 ov.file = path;
-                combo->setItemText(combo->count() - 1, QStringLiteral("Fichier : %1").arg(QFileInfo(path).fileName()));
+                combo->setItemText(combo->count() - 1, QStringLiteral("File: %1").arg(QFileInfo(path).fileName()));
             } else {
                 ov.glyph = id;
             }
@@ -89,7 +89,7 @@ IconsPanel::IconsPanel(QWidget *parent) : QWidget(parent)
     logoRow->addWidget(new QLabel(QStringLiteral("Logo (icons/logo.png, facultatif) :"), this));
     m_logo = new QLineEdit(this);
     m_logo->setReadOnly(true);
-    m_logo->setPlaceholderText(QStringLiteral("logo intégré d'OSAI"));
+    m_logo->setPlaceholderText(QStringLiteral("built-in OSAI logo"));
     logoRow->addWidget(m_logo, 1);
     auto *browse = new QToolButton(this);
     browse->setText(QStringLiteral("…"));
@@ -99,7 +99,7 @@ IconsPanel::IconsPanel(QWidget *parent) : QWidget(parent)
     logoRow->addWidget(clear);
     v->addLayout(logoRow);
     connect(browse, &QToolButton::clicked, this, [this]() {
-        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Logo du bureau"), QString(),
+        const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Desktop logo"), QString(),
                                                           QStringLiteral("Images (*.png *.webp *.jpg *.svg)"));
         if (!path.isEmpty())
             emit logoChanged(path);
@@ -120,7 +120,7 @@ void IconsPanel::setRecipe(const Recipe &recipe)
         if (it == recipe.glyphs.end()) {
             combo->setCurrentIndex(0);
         } else if (!it->second.file.isEmpty()) {
-            combo->setItemText(combo->count() - 1, QStringLiteral("Fichier : %1").arg(QFileInfo(it->second.file).fileName()));
+            combo->setItemText(combo->count() - 1, QStringLiteral("File: %1").arg(QFileInfo(it->second.file).fileName()));
             combo->setCurrentIndex(combo->count() - 1);
         } else {
             combo->setCurrentIndex(std::max(0, combo->findData(it->second.glyph)));

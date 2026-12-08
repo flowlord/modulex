@@ -20,7 +20,7 @@ Copy-Item "$BuildDir/bin/ligt-cli.exe" $stage
 foreach ($exe in @("LIGT.exe", "ligt-cli.exe")) {
     & windeployqt --release --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw `
         --skip-plugin-types generic,networkinformation,tls (Join-Path $stage $exe)
-    if ($LASTEXITCODE -ne 0) { throw "windeployqt a échoué pour $exe" }
+    if ($LASTEXITCODE -ne 0) { throw "windeployqt failed for $exe" }
 }
 
 Copy-Item -Recurse "$root/presets" "$stage/presets"
