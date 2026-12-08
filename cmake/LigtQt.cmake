@@ -10,7 +10,7 @@
 #    et plugins Qt sont copiés à côté de l'exécutable, qui se lance alors par
 #    un double-clic (plus d'erreur « Qt6Widgets.dll est introuvable »).
 
-option(LIGT_DEPLOY_QT "Windows : copier les bibliothèques Qt à côté des exécutables après chaque construction" ON)
+option(LIGT_DEPLOY_QT "Windows: copy the Qt libraries next to the executables after each build" ON)
 
 function(_ligt_qt_kits out)
     set(kits)
@@ -43,17 +43,17 @@ function(_ligt_qt_mingw_only_error)
         endif()
     endforeach()
     set(how
-        "Installez la variante MSVC : lancez C:/Qt/MaintenanceTool.exe, « Ajouter ou supprimer des composants », "
-        "puis sous Qt 6.x cochez « MSVC 2022 64-bit » (compatible Visual Studio 2022 et 2026) et "
-        "« Additional Libraries > Qt Image Formats ». Relancez ensuite : cmake --preset windows-release")
+        "Install the MSVC variant: run C:/Qt/MaintenanceTool.exe, 'Add or remove components', "
+        "then under Qt 6.x tick 'MSVC 2022 64-bit' (compatible with Visual Studio 2022 and 2026) and "
+        "'Additional Libraries > Qt Image Formats'. Then run again: cmake --preset windows-release")
     if(mingw)
         string(REPLACE ";" ", " mingw "${mingw}")
-        message(FATAL_ERROR "Qt 6 a été trouvé uniquement en version MinGW (${mingw}). "
-                            "LIGT se compile avec Visual Studio (MSVC) : les bibliothèques MinGW ne peuvent pas être liées.\n"
+        message(FATAL_ERROR "Qt 6 was found only in its MinGW build (${mingw}). "
+                            "LIGT is built with Visual Studio (MSVC): MinGW libraries cannot be linked.\n"
                             ${how})
     endif()
-    message(FATAL_ERROR "Qt 6 (6.5 ou plus récent, variante MSVC 64 bits) est introuvable. "
-                        "Indiquez son dossier, par exemple -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64, ou installez-le.\n"
+    message(FATAL_ERROR "Qt 6 (6.5 or later, MSVC 64-bit build) was not found. "
+                        "Set its folder, for example -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64, or install it.\n"
                         ${how})
 endfunction()
 
@@ -64,7 +64,7 @@ macro(ligt_find_qt)
             _ligt_qt_kits(_ligt_kits)
             foreach(_kit IN LISTS _ligt_kits)
                 if(EXISTS "${_kit}/lib/cmake/Qt6/Qt6Config.cmake")
-                    message(STATUS "LIGT : Qt trouvé automatiquement dans ${_kit}")
+                    message(STATUS "LIGT: Qt found automatically in ${_kit}")
                     list(PREPEND CMAKE_PREFIX_PATH "${_kit}")
                     set(CMAKE_PREFIX_PATH "${CMAKE_PREFIX_PATH}" CACHE STRING "Dossiers de recherche (Qt)" FORCE)
                     unset(Qt6_DIR CACHE)
@@ -105,7 +105,7 @@ function(ligt_deploy_qt target)
         find_program(LIGT_WINDEPLOYQT windeployqt)
     endif()
     if(NOT LIGT_WINDEPLOYQT)
-        message(WARNING "windeployqt introuvable : ajoutez ${qt_bin} au PATH pour lancer ${target}.")
+        message(WARNING "windeployqt not found: add ${qt_bin} to PATH to run ${target}.")
         return()
     endif()
     # Même tri que le paquet (tools/package-windows.ps1) ; le runtime Visual C++
@@ -116,6 +116,6 @@ function(ligt_deploy_qt target)
     endif()
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND "${LIGT_WINDEPLOYQT}" ${args} "$<TARGET_FILE:${target}>"
-        COMMENT "windeployqt : bibliothèques Qt copiées à côté de $<TARGET_FILE_NAME:${target}>"
+        COMMENT "windeployqt: Qt libraries copied next to $<TARGET_FILE_NAME:${target}>"
         VERBATIM)
 endfunction()

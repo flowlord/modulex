@@ -40,7 +40,7 @@ PalettePanel::PalettePanel(QWidget *parent) : QWidget(parent)
     v->addWidget(m_summary);
 
     m_tokens = new QTableWidget(kTokenCount, 3, this);
-    m_tokens->setHorizontalHeaderLabels({QStringLiteral("Couleur"), QStringLiteral("Valeur"), QString()});
+    m_tokens->setHorizontalHeaderLabels({QStringLiteral("Color"), QStringLiteral("Value"), QString()});
     m_tokens->verticalHeader()->hide();
     m_tokens->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_tokens->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -58,11 +58,11 @@ PalettePanel::PalettePanel(QWidget *parent) : QWidget(parent)
         auto *h = new QHBoxLayout(cell);
         h->setContentsMargins(2, 0, 2, 0);
         auto *pick = new QToolButton(cell);
-        pick->setText(QStringLiteral("Choisir…"));
-        pick->setToolTip(QStringLiteral("Épingler une couleur choisie à la main"));
+        pick->setText(QStringLiteral("Choose…"));
+        pick->setToolTip(QStringLiteral("Pin a color chosen by hand"));
         auto *unpin = new QToolButton(cell);
         unpin->setText(QStringLiteral("Auto"));
-        unpin->setToolTip(QStringLiteral("Rendre la couleur au système de couleurs opposées"));
+        unpin->setToolTip(QStringLiteral("Return the color to the opposite-color system"));
         h->addWidget(pick);
         h->addWidget(unpin);
         m_tokens->setCellWidget(i, 2, cell);
@@ -76,14 +76,14 @@ PalettePanel::PalettePanel(QWidget *parent) : QWidget(parent)
     }
     v->addWidget(m_tokens);
 
-    auto *copy = new QPushButton(QStringLiteral("Copier le bloc « colors » du manifeste"), this);
+    auto *copy = new QPushButton(QStringLiteral("Copy the \"colors\" block of the manifest"), this);
     connect(copy, &QPushButton::clicked, this, &PalettePanel::copyManifestColors);
     v->addWidget(copy);
 
-    auto *title = new QLabel(QStringLiteral("<b>Lisibilité mesurée là où OSAI dessine</b>"), this);
+    auto *title = new QLabel(QStringLiteral("<b>Readability measured where OSAI draws</b>"), this);
     v->addWidget(title);
     m_contrast = new QTableWidget(0, 3, this);
-    m_contrast->setHorizontalHeaderLabels({QStringLiteral("Usage"), QStringLiteral("Mesuré"), QStringLiteral("Requis")});
+    m_contrast->setHorizontalHeaderLabels({QStringLiteral("Usage"), QStringLiteral("Measured"), QStringLiteral("Required")});
     m_contrast->verticalHeader()->hide();
     m_contrast->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_contrast->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -112,24 +112,24 @@ void PalettePanel::showSolved(const SolvedPalette &solved, const std::map<Token,
         name->setIcon(swatch(solved.palette[t]));
         const bool pinned = pins.count(t) != 0;
         const bool adjusted = solved.adjustedPins.count(t) != 0;
-        QString state = pinned ? (adjusted ? QStringLiteral("  (épinglée, corrigée)") : QStringLiteral("  (épinglée)"))
-                               : QStringLiteral("  (opposée auto)");
+        QString state = pinned ? (adjusted ? QStringLiteral("  (pinned, corrected)") : QStringLiteral("  (pinned)"))
+                               : QStringLiteral("  (automatic opposite)");
         m_tokens->item(i, 1)->setText(color::toHex(solved.palette[t]) + state);
     }
     const int fails = solved.report.failures();
-    m_summary->setText(QStringLiteral("<b>%1</b> — fond %2, voile %3 %<br>%4")
-                           .arg(solved.light ? QStringLiteral("Thème clair") : QStringLiteral("Thème sombre"),
-                                solved.light ? QStringLiteral("affiché en « Fit »") : QStringLiteral("affiché en « Crop »"))
+    m_summary->setText(QStringLiteral("<b>%1</b> — background %2, scrim %3 %<br>%4")
+                           .arg(solved.light ? QStringLiteral("Light theme") : QStringLiteral("Dark theme"),
+                                solved.light ? QStringLiteral("shown as “Fit”") : QStringLiteral("shown as “Crop”"))
                            .arg(int(std::lround(solved.scrim.amount * 100)))
-                           .arg(fails == 0 ? QStringLiteral("<span style='color:#3ccf7a'>✔ Toutes les règles de lisibilité passent.</span>")
-                                           : QStringLiteral("<span style='color:#ff6b6b'>✖ %1 règle(s) non respectée(s).</span>").arg(fails)));
+                           .arg(fails == 0 ? QStringLiteral("<span style='color:#3ccf7a'>✔ All readability rules pass.</span>")
+                                           : QStringLiteral("<span style='color:#ff6b6b'>✖ %1 rule(s) not met.</span>").arg(fails)));
     const auto &results = solved.report.results;
     m_contrast->setRowCount(int(results.size()));
     for (int i = 0; i < int(results.size()); ++i) {
         const ContrastResult &r = results[size_t(i)];
         auto *label = new QTableWidgetItem((r.passed ? QStringLiteral("✔ ") : QStringLiteral("✖ ")) + r.rule.label);
         label->setForeground(r.passed ? QColor(60, 207, 122) : QColor(255, 107, 107));
-        label->setToolTip(QStringLiteral("Minimum absolu %1:1 ; %2 % des points conformes")
+        label->setToolTip(QStringLiteral("Absolute minimum %1:1; %2 % of points compliant")
                               .arg(QString::number(r.worst, 'f', 2))
                               .arg(int(std::lround(r.passRatio * 100))));
         m_contrast->setItem(i, 0, label);
@@ -148,8 +148,8 @@ void PalettePanel::setIconContrast(const std::map<QString, float> &contrast)
     for (const auto &[slot, k] : contrast)
         if (k > 0.0f && k < 3.0f)
             weak << QStringLiteral("%1 (%2:1)").arg(slot, QString::number(k, 'f', 1));
-    m_icons->setText(weak.isEmpty() ? QStringLiteral("Pictogrammes : encre opposée à la plaque, contraste ≥ 3:1 partout.")
-                                    : QStringLiteral("Pictogrammes peu contrastés : %1").arg(weak.join(QStringLiteral(", "))));
+    m_icons->setText(weak.isEmpty() ? QStringLiteral("Pictograms: ink opposite the plate, contrast ≥ 3:1 everywhere.")
+                                    : QStringLiteral("Low-contrast pictograms: %1").arg(weak.join(QStringLiteral(", "))));
 }
 
 } // namespace ligt

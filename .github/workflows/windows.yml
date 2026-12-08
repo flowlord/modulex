@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Environnement MSVC (fxc du Windows SDK compris)
+      - name: MSVC environment (including the Windows SDK fxc)
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Qt 6.8 LTS
@@ -24,16 +24,16 @@ jobs:
           modules: qtimageformats
           cache: true
 
-      - name: Configurer
+      - name: Configure
         run: cmake --preset windows-release
 
-      - name: Construire
+      - name: Build
         run: cmake --build --preset windows-release
 
-      - name: Tests (CPU de référence, HLSL, parité Direct3D 11 WARP / CPU)
+      - name: Tests (reference CPU, HLSL, Direct3D 11 WARP / CPU parity)
         run: ctest --preset windows-release
 
-      - name: Parité Direct3D 11 (WARP) — détail
+      - name: Direct3D 11 (WARP) parity — details
         run: |
           & ./build/windows-release/bin/tst_d3d11_parity.exe --warp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -41,7 +41,7 @@ jobs:
       # Application et CLI sur la plateforme Windows native (DirectWrite, style
       # Windows), comme chez l'utilisateur ; seuls les tests Qt Test tournent
       # hors écran.
-      - name: Test de fumée de l'application (WARP)
+      - name: Application smoke test (WARP)
         run: |
           # Sans le Qt de la CI : LIGT.exe doit se lancer avec les seules DLL copiées
           # dans <build>/bin par windeployqt après la construction (double-clic).
@@ -49,31 +49,31 @@ jobs:
           $env:QML2_IMPORT_PATH = $null
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not $_.StartsWith($env:QT_ROOT_DIR) }) -join ';'
           foreach ($f in 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6Svg.dll', 'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
-            if (-not (Test-Path "./build/windows-release/bin/$f")) { throw "$f absent de build/windows-release/bin (windeployqt)" }
+            if (-not (Test-Path "./build/windows-release/bin/$f")) { throw "$f missing from build/windows-release/bin (windeployqt)" }
           }
           # Application graphique : PowerShell n'attend pas sa fin sans Start-Process -Wait.
           $p = Start-Process -FilePath ./build/windows-release/bin/LIGT.exe -ArgumentList '--renderer', 'warp', '--smoke-test', 'ligt-fumee.png' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "LIGT.exe : code de sortie $($p.ExitCode)" }
-          if (-not (Test-Path ligt-fumee.png)) { throw "Capture de l'interface absente" }
+          if ($p.ExitCode -ne 0) { throw "LIGT.exe: exit code $($p.ExitCode)" }
+          if (-not (Test-Path ligt-fumee.png)) { throw "UI capture missing" }
 
-      - name: Them d'exemple (WARP)
+      - name: Example theme (WARP)
         run: |
           $cli = './build/windows-release/bin/ligt-cli.exe'
           $info = & $cli info --renderer warp
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $info
           # L'aperçu doit être dessiné avec la police d'OSAI intégrée, DemiBold servi par Medium.
-          if (-not ($info -match 'Ubuntu')) { throw "Police d'aperçu : Ubuntu non enregistrée" }
-          if (-not ($info -match 'Regular / Medium / Bold')) { Write-Host "::warning::Graisses de la police d'aperçu inattendues sous DirectWrite" }
+          if (-not ($info -match 'Ubuntu')) { throw "Preview font: Ubuntu not registered" }
+          if (-not ($info -match 'Regular / Medium / Bold')) { Write-Host "::warning::Preview font weights unexpected under DirectWrite" }
           & $cli build presets/metal-studio.ligt.json -o metal-studio.them --renderer warp --report rapport.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & $cli validate metal-studio.them
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Paquet
+      - name: Package
         run: pwsh tools/package-windows.ps1 -BuildDir build/windows-release -OutDir dist
 
-      - name: Paquet autonome (sans le Qt de la CI)
+      - name: Standalone package (without the CI's Qt)
         run: |
           # Seuls les fichiers du paquet doivent servir : Qt de la CI retiré du PATH.
           $env:QT_PLUGIN_PATH = $null

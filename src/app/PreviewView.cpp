@@ -8,7 +8,7 @@ PreviewView::PreviewView(QWidget *parent) : QWidget(parent)
 {
     setMinimumSize(480, 270);
     setAttribute(Qt::WA_OpaquePaintEvent);
-    setAccessibleName(QStringLiteral("Aperçu du Them dans OSAI"));
+    setAccessibleName(QStringLiteral("Theme preview in OSAI"));
 }
 
 void PreviewView::setImage(const QImage &image)
@@ -67,7 +67,7 @@ void PreviewView::paintEvent(QPaintEvent *)
         const QRect pill(width() - 132, 10, 120, 26);
         p.drawRoundedRect(pill, 13, 13);
         p.setPen(Qt::white);
-        p.drawText(pill, Qt::AlignCenter, QStringLiteral("Rendu…"));
+        p.drawText(pill, Qt::AlignCenter, QStringLiteral("Rendering…"));
     }
 }
 

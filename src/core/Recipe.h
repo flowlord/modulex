@@ -15,8 +15,8 @@
 namespace ligt {
 
 struct ThemeMeta {
-    QString id = QStringLiteral("mon-theme");
-    QString name = QStringLiteral("Mon thème");
+    QString id = QStringLiteral("my-theme");
+    QString name = QStringLiteral("My theme");
     QString author;
     QString description;
 };

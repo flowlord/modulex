@@ -219,7 +219,7 @@ private slots:
     {
         const WallpaperAnalysis a = analyzeWallpaper(busyWallpaper());
         const SolvedPalette s = solvePalette(PaletteSettings{}, &a);
-        QVERIFY2(s.scrim.amount > 0.05f, "un fond rayé clair/sombre exige un voile de lisibilité");
+        QVERIFY2(s.scrim.amount > 0.05f, "a striped light/dark background requires a readability scrim");
         const ContrastResult *items = s.report.find(QStringLiteral("xmb-items"));
         QVERIFY(items && items->passed);
         PaletteSettings off;
@@ -235,7 +235,7 @@ private slots:
         QVERIFY(wallHue >= 0.0f);
         const SolvedPalette s = solvePalette(PaletteSettings{}, &a);
         const float accentHue = color::toOkLch(s.palette[Token::Accent]).h;
-        QVERIFY2(color::hueDistance(accentHue, wallHue) > 150.0f, "accent opposé à la teinte dominante du fond");
+        QVERIFY2(color::hueDistance(accentHue, wallHue) > 150.0f, "accent opposite the dominant background hue");
         QCOMPARE(s.report.failures(), 0);
     }
 

@@ -58,8 +58,8 @@ void setChoice(ParamValues &v, const char *key, const QString &choice) { v.set(Q
 
 const QStringList &effectGroups()
 {
-    static const QStringList g = {QStringLiteral("Forme"), QStringLiteral("Matière"), QStringLiteral("Lumière"),
-                                  QStringLiteral("Pictogramme"), QStringLiteral("Ombre"), QStringLiteral("Filtres")};
+    static const QStringList g = {QStringLiteral("Shape"), QStringLiteral("Material"), QStringLiteral("Light"),
+                                  QStringLiteral("Pictogram"), QStringLiteral("Shadow"), QStringLiteral("Filters")};
     return g;
 }
 

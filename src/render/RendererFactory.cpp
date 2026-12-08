@@ -33,7 +33,7 @@ std::unique_ptr<Renderer> createRenderer(RendererPreference pref, QString *log)
     }
 #else
     if (pref != RendererPreference::Cpu && log)
-        *log += QStringLiteral("Construction sans Direct3D 11 (hors Windows) : rendu CPU de référence.\n");
+        *log += QStringLiteral("Built without Direct3D 11 (not Windows): reference CPU rendering.\n");
 #endif
     return createCpuRenderer();
 }

@@ -49,19 +49,19 @@ std::optional<Recipe> loadRecipe(const QCommandLineParser &p, const QString &pat
                                 ? importTheme(path, QDir::temp().filePath(QStringLiteral("ligt-import")), &warnings, &e)
                                 : Recipe::load(path, &e, &warnings);
         if (!loaded) {
-            err() << "Erreur : " << e << Qt::endl;
+            err() << "Error: " << e << Qt::endl;
             return std::nullopt;
         }
         r = *loaded;
         for (const QString &w : warnings)
-            err() << "Attention : " << w << Qt::endl;
+            err() << "Warning: " << w << Qt::endl;
     }
     // Effets tirés au hasard (bouton « Aléatoire ») avant les --set, qui priment.
     if (p.isSet(QStringLiteral("random-effects"))) {
         bool ok = false;
         const quint64 seed = p.value(QStringLiteral("random-effects")).toULongLong(&ok);
         if (!ok) {
-            err() << "Graine invalide pour --random-effects : " << p.value(QStringLiteral("random-effects")) << Qt::endl;
+            err() << "Invalid seed for --random-effects: " << p.value(QStringLiteral("random-effects")) << Qt::endl;
             return std::nullopt;
         }
         r.params = randomizeEffects(r.params, seed);
@@ -84,12 +84,12 @@ std::optional<Recipe> loadRecipe(const QCommandLineParser &p, const QString &pat
             const auto t = tokenFromKey(key.mid(4));
             const auto c = color::fromHex(value);
             if (!t || !c) {
-                err() << "Couleur épinglée invalide : " << kv << Qt::endl;
+                err() << "Invalid pinned color: " << kv << Qt::endl;
                 return std::nullopt;
             }
             r.pins[*t] = *c;
         } else if (eq <= 0 || !r.params.setFromText(key, value, &e)) {
-            err() << "Réglage refusé : " << kv << (e.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(e)) << Qt::endl;
+            err() << "Setting rejected: " << kv << (e.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(e)) << Qt::endl;
             return std::nullopt;
         }
     }
@@ -107,16 +107,16 @@ QSize parseSize(const QString &s, const QSize &def)
 
 void printPalette(const SolvedPalette &sp)
 {
-    out() << "Polarité : " << (sp.light ? "claire (fond en Fit)" : "sombre (fond en Crop)") << Qt::endl;
+    out() << "Polarity: " << (sp.light ? "light (Fit background)" : "dark (Crop background)") << Qt::endl;
     for (int i = 0; i < kTokenCount; ++i)
         out() << QStringLiteral("  %1 %2  %3").arg(QString::fromLatin1(tokenKey(tokenAt(i))), -15).arg(color::toHex(sp.palette.c[size_t(i)]), -10).arg(tokenLabel(tokenAt(i)))
               << Qt::endl;
-    out() << "Voile de lisibilité : " << int(sp.scrim.amount * 100) << " % (XMB), " << int(sp.scrim.statusAmount * 100)
-          << " % (barre d'état)" << Qt::endl;
+    out() << "Readability scrim: " << int(sp.scrim.amount * 100) << " % (XMB), " << int(sp.scrim.statusAmount * 100)
+          << " % (status bar)" << Qt::endl;
     out() << "Contrastes :" << Qt::endl;
     for (const ContrastResult &r : sp.report.results)
-        out() << QStringLiteral("  [%1] %2  %3:1 (requis %4:1)")
-                     .arg(r.passed ? QStringLiteral("OK") : QStringLiteral("ÉCHEC"), -5)
+        out() << QStringLiteral("  [%1] %2  %3:1 (required %4:1)")
+                     .arg(r.passed ? QStringLiteral("OK") : QStringLiteral("FAIL"), -5)
                      .arg(r.rule.label, -58)
                      .arg(QString::number(r.measured, 'f', 2), 6)
                      .arg(QString::number(r.required, 'f', 1))
@@ -129,7 +129,7 @@ void printValidation(const ValidationReport &v)
 {
     out() << v.summary() << Qt::endl;
     out() << "  id " << v.themeId << " · format " << v.formatVersion << " · shell_major " << v.shellMajor << " · "
-          << v.files.size() << " fichiers · " << v.archiveBytes << " octets" << Qt::endl;
+          << v.files.size() << " files · " << v.archiveBytes << " bytes" << Qt::endl;
     out() << "  SHA-256 " << v.sha256 << Qt::endl;
     for (const ValidationIssue &i : v.issues)
         out() << "  [" << severityLabel(i.severity) << "] " << i.message << Qt::endl;
@@ -158,32 +158,32 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationVersion(QStringLiteral(LIGT_VERSION));
     QCommandLineParser p;
     p.setApplicationDescription(QStringLiteral(
-        "LIGT — Logiciel Interne Générateur de Thèmes OSAI (ex-Modulex)\n\n"
-        "Commandes :\n"
-        "  build <projet|.them> [-o sortie.them]   construit et valide un Them\n"
-        "  validate <fichier.them> [--json]        contrôle selon OSAI 22\n"
-        "  preview <projet> -o image.png           aperçu (--scene, --size)\n"
-        "  palette <projet>                        couleurs opposées et contrastes\n"
-        "  icons <projet> -o dossier               icônes à la taille d'export\n"
-        "  new -o projet.ligt.json                 projet par défaut\n"
-        "  import <fichier.them> -o projet.ligt.json\n"
-        "  params                                  liste des réglages (--set clé=valeur)\n"
-        "  info                                    moteur de rendu (GPU)"));
+        "LIGT — Internal Theme Generator for OSAI (formerly Modulex)\n\n"
+        "Commands:\n"
+        "  build <project|.them> [-o output.them]   build and validate a theme\n"
+        "  validate <file.them> [--json]           check against OSAI 22\n"
+        "  preview <project> -o image.png          render a preview (--scene, --size)\n"
+        "  palette <project>                       opposite colors and contrasts\n"
+        "  icons <project> -o folder               icons at export size\n"
+        "  new -o project.ligt.json                default project\n"
+        "  import <file.them> -o project.ligt.json\n"
+        "  params                                  list the settings (--set key=value)\n"
+        "  info                                    rendering engine (GPU)"));
     p.addHelpOption();
     p.addVersionOption();
     p.addPositionalArgument(QStringLiteral("commande"), QStringLiteral("build, validate, preview, palette, icons, new, import, params, info"));
-    p.addPositionalArgument(QStringLiteral("entrée"), QStringLiteral("projet .ligt.json ou paquet .them"));
-    p.addOption({{QStringLiteral("o"), QStringLiteral("output")}, QStringLiteral("Fichier ou dossier de sortie."), QStringLiteral("chemin")});
-    p.addOption({QStringLiteral("set"), QStringLiteral("Réglage clé=valeur (répétable ; id, name, author, wallpaper, logo, pin.<jeton>)."), QStringLiteral("clé=valeur")});
+    p.addPositionalArgument(QStringLiteral("input"), QStringLiteral("project .ligt.json or package .them"));
+    p.addOption({{QStringLiteral("o"), QStringLiteral("output")}, QStringLiteral("Output file or folder."), QStringLiteral("path")});
+    p.addOption({QStringLiteral("set"), QStringLiteral("Setting key=value (repeatable; id, name, author, wallpaper, logo, pin.<token>)."), QStringLiteral("key=value")});
     p.addOption({QStringLiteral("random-effects"),
-                 QStringLiteral("Effets tirés au hasard (forme, matière, lumière, pictogramme, ombre, filtre), comme le bouton "
-                                "« Aléatoire » : même graine, même résultat. Les --set s'appliquent ensuite."),
-                 QStringLiteral("graine")});
-    p.addOption({QStringLiteral("scene"), QStringLiteral("Scène d'aperçu : settings, power, user, dialog, notifications, gallery, icons, legibility."), QStringLiteral("scène"), QStringLiteral("settings")});
-    p.addOption({QStringLiteral("size"), QStringLiteral("Définition de l'aperçu, ex. 1920x1080."), QStringLiteral("LxH"), QStringLiteral("1280x720")});
-    p.addOption({QStringLiteral("renderer"), QStringLiteral("auto (GPU haute performance), eco, warp ou cpu."), QStringLiteral("moteur"), QStringLiteral("auto")});
-    p.addOption({QStringLiteral("json"), QStringLiteral("Sortie JSON (validate, build).")});
-    p.addOption({QStringLiteral("report"), QStringLiteral("Écrit le rapport JSON de construction."), QStringLiteral("fichier")});
+                 QStringLiteral("Random effects (shape, material, light, pictogram, shadow, filter), like the "
+                                "Random button: same seed, same result. --set options are applied afterwards."),
+                 QStringLiteral("seed")});
+    p.addOption({QStringLiteral("scene"), QStringLiteral("Preview scene: settings, power, user, dialog, notifications, gallery, icons, legibility."), QStringLiteral("scene"), QStringLiteral("settings")});
+    p.addOption({QStringLiteral("size"), QStringLiteral("Preview size, e.g. 1920x1080."), QStringLiteral("LxH"), QStringLiteral("1280x720")});
+    p.addOption({QStringLiteral("renderer"), QStringLiteral("auto (high-performance GPU), eco, warp or cpu."), QStringLiteral("engine"), QStringLiteral("auto")});
+    p.addOption({QStringLiteral("json"), QStringLiteral("JSON output (validate, build).")});
+    p.addOption({QStringLiteral("report"), QStringLiteral("Writes the JSON build report."), QStringLiteral("file")});
     p.process(app);
 
     const QStringList args = p.positionalArguments();
@@ -204,13 +204,13 @@ int main(int argc, char **argv)
                 QStringList keys;
                 for (const ParamChoice &c : d.choices)
                     keys << c.key;
-                range = keys.join(QLatin1Char('|')) + QStringLiteral(" (défaut ") + d.choices[size_t(d.def)].key + QLatin1Char(')');
+                range = keys.join(QLatin1Char('|')) + QStringLiteral(" (default ") + d.choices[size_t(d.def)].key + QLatin1Char(')');
             } else if (d.type == ParamType::Bool) {
-                range = d.def != 0.0 ? QStringLiteral("true|false (défaut true)") : QStringLiteral("true|false (défaut false)");
+                range = d.def != 0.0 ? QStringLiteral("true|false (default true)") : QStringLiteral("true|false (default false)");
             } else if (d.type == ParamType::Color) {
-                range = QStringLiteral("#RRGGBB (défaut %1)").arg(d.defColor);
+                range = QStringLiteral("#RRGGBB (default %1)").arg(d.defColor);
             } else {
-                range = QStringLiteral("%1 … %2 %3 (défaut %4)").arg(d.min).arg(d.max).arg(d.unit).arg(d.def);
+                range = QStringLiteral("%1 … %2 %3 (default %4)").arg(d.min).arg(d.max).arg(d.unit).arg(d.def);
             }
             out() << QStringLiteral("  %1 %2  %3").arg(d.key, -20).arg(d.label, -46).arg(range) << Qt::endl;
         }
@@ -232,13 +232,13 @@ int main(int argc, char **argv)
         if (!loaded)
             return 1;
         r = *loaded;
-        const QString path = p.value(QStringLiteral("output")).isEmpty() ? QStringLiteral("projet.ligt.json") : p.value(QStringLiteral("output"));
+        const QString path = p.value(QStringLiteral("output")).isEmpty() ? QStringLiteral("project.ligt.json") : p.value(QStringLiteral("output"));
         QString e;
         if (!r.save(path, &e)) {
-            err() << "Erreur : " << e << Qt::endl;
+            err() << "Error: " << e << Qt::endl;
             return 1;
         }
-        out() << "Projet écrit : " << QFileInfo(path).absoluteFilePath() << Qt::endl;
+        out() << "Project written: " << QFileInfo(path).absoluteFilePath() << Qt::endl;
         return 0;
     }
 
@@ -250,15 +250,15 @@ int main(int argc, char **argv)
     if (cmd == QLatin1String("info")) {
         const RendererInfo i = engine.rendererInfo();
         out() << "LIGT " << LIGT_VERSION << Qt::endl << "Rendu : " << i.name << (i.gpu ? " (GPU)" : "") << Qt::endl;
-        out() << "Cible : OSAI " << osai::kShellMajor << " — format .them 2, shell_major " << osai::kShellMajor
+        out() << "Target: OSAI " << osai::kShellMajor << " — format .them 2, shell_major " << osai::kShellMajor
               << ", cible " << osai::kTarget << " (compatible OSAI 21 : shell_major " << osai::kCompatShellMajor << ", cible "
               << osai::kCompatTarget << ")" << Qt::endl;
         const QString font = previewFontFamily();
         // Faces intégrées servant les graisses du QML d'OSAI (normal, DemiBold,
         // Bold), vérifiées sur les fichiers : « Regular / Medium / Bold ».
         const QStringList faces = previewFontFaces();
-        out() << "Police d'aperçu : " << font
-              << (embeddedFonts > 0 && font == QLatin1String("Ubuntu") ? " (police d'OSAI, intégrée)" : "")
+        out() << "Preview font: " << font
+              << (embeddedFonts > 0 && font == QLatin1String("Ubuntu") ? " (OSAI font, embedded)" : "")
               << (faces.isEmpty() ? QString() : QStringLiteral(" — ") + faces.join(QStringLiteral(" / "))) << Qt::endl;
         return 0;
     }
@@ -271,10 +271,10 @@ int main(int argc, char **argv)
         const QString path = p.value(QStringLiteral("output")).isEmpty() ? QStringLiteral("import.ligt.json") : p.value(QStringLiteral("output"));
         QString e;
         if (!recipe->save(path, &e)) {
-            err() << "Erreur : " << e << Qt::endl;
+            err() << "Error: " << e << Qt::endl;
             return 1;
         }
-        out() << "Projet écrit : " << QFileInfo(path).absoluteFilePath() << Qt::endl;
+        out() << "Project written: " << QFileInfo(path).absoluteFilePath() << Qt::endl;
         return 0;
     }
 
@@ -290,12 +290,12 @@ int main(int argc, char **argv)
         const PreviewResult r = engine.preview(*recipe, sceneFromKey(p.value(QStringLiteral("scene"))),
                                                parseSize(p.value(QStringLiteral("size")), QSize(1280, 720)), iconScale);
         for (const QString &w : r.warnings)
-            err() << "Attention : " << w << Qt::endl;
+            err() << "Warning: " << w << Qt::endl;
         if (!r.image.save(path)) {
-            err() << "Écriture impossible : " << path << Qt::endl;
+            err() << "Cannot write: " << path << Qt::endl;
             return 1;
         }
-        out() << "Aperçu « " << sceneLabel(sceneFromKey(p.value(QStringLiteral("scene")))) << " » écrit en " << r.milliseconds
+        out() << "Preview '" << sceneLabel(sceneFromKey(p.value(QStringLiteral("scene")))) << "' written in " << r.milliseconds
               << " ms : " << QFileInfo(path).absoluteFilePath() << Qt::endl;
         return 0;
     }
@@ -309,7 +309,7 @@ int main(int argc, char **argv)
         const auto icons = engine.icons(*recipe, st, [&](const IconSlot &s) { return exportIconSize(*recipe, s); });
         for (const auto &[slot, img] : icons)
             img.save(QDir(dir).filePath(slot + QStringLiteral(".png")));
-        out() << icons.size() << " icônes en " << t.elapsed() << " ms dans " << QFileInfo(dir).absoluteFilePath() << Qt::endl;
+        out() << icons.size() << " icons in " << t.elapsed() << " ms in " << QFileInfo(dir).absoluteFilePath() << Qt::endl;
         return 0;
     }
 
@@ -340,13 +340,13 @@ int main(int argc, char **argv)
                 f.write(QJsonDocument(rep).toJson(QJsonDocument::Indented));
         }
         if (!r.ok) {
-            err() << "Échec : " << r.error << Qt::endl;
+            err() << "Failure: " << r.error << Qt::endl;
             return 2;
         }
         printValidation(r.validation);
         for (const QString &w : r.warnings)
-            out() << "Attention : " << w << Qt::endl;
-        out() << "Them écrit en " << QString::number(r.seconds, 'f', 2) << " s (" << engine.rendererInfo().name << ") : "
+            out() << "Warning: " << w << Qt::endl;
+        out() << "Theme written in " << QString::number(r.seconds, 'f', 2) << " s (" << engine.rendererInfo().name << ") : "
               << QFileInfo(r.path).absoluteFilePath() << Qt::endl;
         return 0;
     }

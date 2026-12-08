@@ -28,7 +28,7 @@ QString defaultText(const ParamDesc &d)
     case ParamType::Color:
         return d.defColor;
     case ParamType::Bool:
-        return d.def != 0.0 ? QStringLiteral("activé") : QStringLiteral("désactivé");
+        return d.def != 0.0 ? QStringLiteral("on") : QStringLiteral("off");
     case ParamType::Int:
     case ParamType::Real:
         return QLocale().toString(d.def, 'g', 6) + (d.unit.isEmpty() ? QString() : QStringLiteral(" ") + d.unit);
@@ -88,8 +88,8 @@ ParamForm::ParamForm(const QStringList &groups, QWidget *parent) : QWidget(paren
         reset->setText(QStringLiteral("↺"));
         reset->setAutoRaise(true);
         reset->setFocusPolicy(Qt::TabFocus);
-        reset->setAccessibleName(QStringLiteral("Réinitialiser « %1 »").arg(d.label));
-        reset->setToolTip(QStringLiteral("Revenir à la valeur par défaut : %1").arg(defaultText(d)));
+        reset->setAccessibleName(QStringLiteral("Reset '%1'").arg(d.label));
+        reset->setToolTip(QStringLiteral("Revert to the default value: %1").arg(defaultText(d)));
         ch->addWidget(reset);
         row.reset = reset;
         row.editor = cell;

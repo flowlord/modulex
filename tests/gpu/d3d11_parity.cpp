@@ -80,7 +80,7 @@ static int compare(const char *what, const std::vector<unsigned char> &a, const 
         sum += d;
         if (d > tol) ++over;
     }
-    std::printf("%s : écart max %d, moyen %.4f, %zu valeurs > %d\n", what, maxd, sum / double(a.size()), over, tol);
+    std::printf("%s : max difference %d, mean %.4f, %zu values > %d\n", what, maxd, sum / double(a.size()), over, tol);
     return over * 1000 > a.size() ? 1 : 0; // au plus 0,1 % hors tolérance
 }
 
@@ -93,7 +93,7 @@ int main(int argc, char **argv)
         std::printf("Initialisation impossible : %s\n", err.c_str());
         return 2;
     }
-    std::wprintf(L"Adaptateur : %ls (WARP %d, précompilés %d)\n", engine.adapter().description.c_str(), int(engine.adapter().warp),
+    std::wprintf(L"Adapter: %ls (WARP %d, precompiled %d)\n", engine.adapter().description.c_str(), int(engine.adapter().warp),
                  int(engine.adapter().precompiledShaders));
     int failures = 0;
     // --- icônes : les cinq matières ---
@@ -174,7 +174,7 @@ int main(int argc, char **argv)
                 o[0] = b8(c.x); o[1] = b8(c.y); o[2] = b8(c.z); o[3] = b8(c.w);
             }
         char name[64];
-        std::snprintf(name, sizeof name, "icône matière %d, filtre %d", material, int(ic.filter));
+        std::snprintf(name, sizeof name, "icon material %d, filter %d", material, int(ic.filter));
         failures += compare(name, gpuOut, cpuOut, 3);
     }
     // --- fond : aurore générée, sans filtre, en sépia puis en pixel art ---
@@ -209,9 +209,9 @@ int main(int argc, char **argv)
         // Le GPU écrit alpha = 1 (0xff) : seules les couleurs sont comparées.
         for (size_t i = 3; i < gpuOut.size(); i += 4) gpuOut[i] = 255;
         char name[64];
-        std::snprintf(name, sizeof name, "fond aurore, filtre %d", int(wf[0]));
+        std::snprintf(name, sizeof name, "aurora background, filter %d", int(wf[0]));
         failures += compare(name, gpuOut, cpuOut, 3);
     }
-    std::printf(failures ? "ÉCHEC de la parité GPU/CPU\n" : "Parité GPU/CPU : OK\n");
+    std::printf(failures ? "FAILED: GPU/CPU parity\n" : "GPU/CPU parity: OK\n");
     return failures ? 1 : 0;
 }

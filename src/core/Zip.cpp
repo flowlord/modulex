@@ -133,7 +133,7 @@ bool inflateCodes(BitReader &br, QByteArray &out, const Huffman &lit, const Huff
         }
         if (sym < 256) {
             if (quint64(out.size()) >= expected) {
-                err = QStringLiteral("données plus longues que la taille annoncée");
+                err = QStringLiteral("data longer than the announced size");
                 return false;
             }
             out.append(char(sym));
@@ -153,11 +153,11 @@ bool inflateCodes(BitReader &br, QByteArray &out, const Huffman &lit, const Huff
             }
             const int d = kDistBase[ds] + br.bits(kDistExtra[ds]);
             if (br.overrun || d > out.size()) {
-                err = QStringLiteral("distance hors des données");
+                err = QStringLiteral("distance outside the data");
                 return false;
             }
             if (quint64(out.size()) + quint64(len) > expected) {
-                err = QStringLiteral("données plus longues que la taille annoncée");
+                err = QStringLiteral("data longer than the announced size");
                 return false;
             }
             const qsizetype from = out.size() - d;
@@ -194,19 +194,19 @@ std::optional<QByteArray> inflateRaw(const QByteArray &data, quint64 expected, Q
         last = br.bits(1);
         const int type = br.bits(2);
         if (br.overrun)
-            return fail(QStringLiteral("flux tronqué"));
+            return fail(QStringLiteral("truncated stream"));
         if (type == 0) {
             br.buf = 0;
             br.cnt = 0;
             if (br.pos + 4 > br.size)
-                return fail(QStringLiteral("bloc stocké tronqué"));
+                return fail(QStringLiteral("truncated stored block"));
             const quint16 len = qFromLittleEndian<quint16>(br.data + br.pos);
             const quint16 nlen = qFromLittleEndian<quint16>(br.data + br.pos + 2);
             br.pos += 4;
             if (quint16(~nlen) != len || br.pos + len > br.size)
-                return fail(QStringLiteral("bloc stocké invalide"));
+                return fail(QStringLiteral("invalid stored block"));
             if (quint64(out.size()) + len > expected)
-                return fail(QStringLiteral("données plus longues que la taille annoncée"));
+                return fail(QStringLiteral("data longer than the announced size"));
             out.append(reinterpret_cast<const char *>(br.data + br.pos), len);
             br.pos += len;
         } else if (type == 1) {
@@ -228,14 +228,14 @@ std::optional<QByteArray> inflateRaw(const QByteArray &data, quint64 expected, Q
         } else if (type == 2) {
             const int nlen = br.bits(5) + 257, ndist = br.bits(5) + 1, ncode = br.bits(4) + 4;
             if (br.overrun || nlen > 286 || ndist > 30)
-                return fail(QStringLiteral("en-tête dynamique invalide"));
+                return fail(QStringLiteral("invalid dynamic header"));
             static const int order[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
             short lengths[320] = {};
             for (int i = 0; i < ncode; ++i)
                 lengths[order[i]] = short(br.bits(3));
             Huffman lencode;
             if (!buildHuffman(lencode, lengths, 19))
-                return fail(QStringLiteral("code des longueurs invalide"));
+                return fail(QStringLiteral("invalid length code"));
             int idx = 0;
             while (idx < nlen + ndist) {
                 int sym = decodeSymbol(br, lencode);
@@ -248,7 +248,7 @@ std::optional<QByteArray> inflateRaw(const QByteArray &data, quint64 expected, Q
                     int rep = 0;
                     if (sym == 16) {
                         if (idx == 0)
-                            return fail(QStringLiteral("répétition sans longueur précédente"));
+                            return fail(QStringLiteral("repeat without a previous length"));
                         value = lengths[idx - 1];
                         rep = 3 + br.bits(2);
                     } else if (sym == 17) {
@@ -263,18 +263,18 @@ std::optional<QByteArray> inflateRaw(const QByteArray &data, quint64 expected, Q
                 }
             }
             if (lengths[256] == 0)
-                return fail(QStringLiteral("code de fin absent"));
+                return fail(QStringLiteral("end code missing"));
             Huffman lit, dist;
             if (!buildHuffman(lit, lengths, nlen) || !buildHuffman(dist, lengths + nlen, ndist))
-                return fail(QStringLiteral("codes incohérents"));
+                return fail(QStringLiteral("inconsistent codes"));
             if (!inflateCodes(br, out, lit, dist, expected, err))
                 return fail(err);
         } else {
-            return fail(QStringLiteral("type de bloc réservé"));
+            return fail(QStringLiteral("reserved block type"));
         }
     } while (!last);
     if (quint64(out.size()) != expected)
-        return fail(QStringLiteral("taille décompressée différente de la taille annoncée"));
+        return fail(QStringLiteral("decompressed size differs from the announced size"));
     return out;
 }
 
@@ -289,22 +289,22 @@ bool ZipWriter::add(const QString &name, const QByteArray &data, QString *error)
     const QByteArray raw = name.toUtf8();
     if (!portable.match(name).hasMatch() || raw.size() > osai::kMaxNameBytes || name.contains(QStringLiteral("//"))
         || name.endsWith(QLatin1Char('/')))
-        return fail(QStringLiteral("Nom d'entrée non portable : %1").arg(name));
+        return fail(QStringLiteral("Non-portable entry name: %1").arg(name));
     for (const QString &part : name.split(QLatin1Char('/')))
         if (part.isEmpty() || part == QLatin1String(".") || part == QLatin1String("..") || part.endsWith(QLatin1Char(' '))
             || part.endsWith(QLatin1Char('.')))
-            return fail(QStringLiteral("Segment de chemin refusé par OSAI : %1").arg(name));
+            return fail(QStringLiteral("Path segment rejected by OSAI: %1").arg(name));
     for (const Entry &e : m_entries)
         if (QString::fromUtf8(e.name).toCaseFolded() == name.toCaseFolded())
-            return fail(QStringLiteral("Entrée en double : %1").arg(name));
+            return fail(QStringLiteral("Duplicate entry: %1").arg(name));
     if (int(m_entries.size()) >= osai::kMaxEntries)
-        return fail(QStringLiteral("Plus de %1 entrées").arg(osai::kMaxEntries));
+        return fail(QStringLiteral("More than %1 entries").arg(osai::kMaxEntries));
     if (quint64(data.size()) > osai::kFileLimit)
-        return fail(QStringLiteral("Fichier trop volumineux : %1").arg(name));
+        return fail(QStringLiteral("File too large: %1").arg(name));
     if (name == QLatin1String("theme.json") && quint64(data.size()) > osai::kManifestLimit)
-        return fail(QStringLiteral("theme.json dépasse 64 Kio"));
+        return fail(QStringLiteral("theme.json exceeds 64 KiB"));
     if (m_content + quint64(data.size()) > osai::kContentLimit)
-        return fail(QStringLiteral("Contenu décompressé au-delà de 150 Mio"));
+        return fail(QStringLiteral("Decompressed content beyond 150 MiB"));
     m_entries.push_back({raw, data, crc32(data)});
     m_content += quint64(data.size());
     return true;
@@ -380,16 +380,16 @@ bool ZipReader::open(const QByteArray &archive, QString *error)
         }
     }
     if (end < 0)
-        return fail(QStringLiteral("Fin de répertoire central introuvable"));
+        return fail(QStringLiteral("End of central directory not found"));
     const char *e = m_data.constData() + end;
     const quint16 count = qFromLittleEndian<quint16>(e + 10);
     const quint32 dirSize = qFromLittleEndian<quint32>(e + 12), dirOffset = qFromLittleEndian<quint32>(e + 16);
     if (quint64(dirOffset) + dirSize > quint64(m_data.size()))
-        return fail(QStringLiteral("Répertoire central hors de l'archive"));
+        return fail(QStringLiteral("Central directory outside the archive"));
     qsizetype off = dirOffset;
     for (int i = 0; i < count; ++i) {
         if (off + 46 > m_data.size() || qFromLittleEndian<quint32>(m_data.constData() + off) != 0x02014b50U)
-            return fail(QStringLiteral("Entrée du répertoire central invalide"));
+            return fail(QStringLiteral("Invalid central directory entry"));
         const char *d = m_data.constData() + off;
         ZipEntry z;
         z.madeBy = qFromLittleEndian<quint16>(d + 4);
@@ -404,7 +404,7 @@ bool ZipReader::open(const QByteArray &archive, QString *error)
         z.externalAttributes = qFromLittleEndian<quint32>(d + 38);
         z.localOffset = qFromLittleEndian<quint32>(d + 42);
         if (off + 46 + n + x + c > m_data.size())
-            return fail(QStringLiteral("Nom d'entrée tronqué"));
+            return fail(QStringLiteral("Truncated entry name"));
         z.rawName = m_data.mid(off + 46, n);
         z.name = QString::fromUtf8(z.rawName);
         m_entries.push_back(z);
@@ -430,19 +430,19 @@ std::optional<QByteArray> ZipReader::read(const ZipEntry &entry, QString *error)
     };
     const qsizetype lo = entry.localOffset;
     if (lo + 30 > m_data.size() || qFromLittleEndian<quint32>(m_data.constData() + lo) != 0x04034b50U)
-        return fail(QStringLiteral("en-tête local invalide"));
+        return fail(QStringLiteral("invalid local header"));
     const quint16 n = qFromLittleEndian<quint16>(m_data.constData() + lo + 26);
     const quint16 x = qFromLittleEndian<quint16>(m_data.constData() + lo + 28);
     const qsizetype start = lo + 30 + n + x;
     if (start + qsizetype(entry.compressedSize) > m_data.size())
-        return fail(QStringLiteral("données tronquées"));
+        return fail(QStringLiteral("truncated data"));
     if (entry.flags & 1)
-        return fail(QStringLiteral("entrée chiffrée"));
+        return fail(QStringLiteral("encrypted entry"));
     const QByteArray raw = m_data.mid(start, entry.compressedSize);
     std::optional<QByteArray> data;
     if (entry.method == 0) {
         if (entry.compressedSize != entry.size)
-            return fail(QStringLiteral("taille stockée incohérente"));
+            return fail(QStringLiteral("inconsistent stored size"));
         data = raw;
     } else if (entry.method == 8) {
         QString err;
@@ -450,7 +450,7 @@ std::optional<QByteArray> ZipReader::read(const ZipEntry &entry, QString *error)
         if (!data)
             return fail(err);
     } else {
-        return fail(QStringLiteral("méthode de compression %1 non prise en charge").arg(entry.method));
+        return fail(QStringLiteral("compression method %1 not supported").arg(entry.method));
     }
     if (crc32(*data) != entry.crc)
         return fail(QStringLiteral("CRC-32 incorrect"));

@@ -168,7 +168,7 @@ private slots:
         QTest::newRow("v19") << 19 << true;
         QTest::newRow("v21") << 21 << true;
         QTest::newRow("v22") << 22 << true;
-        QTest::newRow("v23 (version future) refusé") << 23 << false;
+        QTest::newRow("v23 (future version) rejected") << 23 << false;
         QTest::newRow("v14 en format 2") << 14 << false;
     }
     void versionRules()
@@ -257,7 +257,7 @@ private slots:
         case 8: entries.first().name = "a/theme.json"; entries << RawEntry{"b/x.txt", "x"}; break;
         }
         const ValidationReport r = validateThemeBytes(rawZip(entries), QStringLiteral("unsafe.them"));
-        QVERIFY2(!r.accepted(), "archive dangereuse acceptée");
+        QVERIFY2(!r.accepted(), "dangerous archive accepted");
     }
 
     void cpuRendererMaterials_data()
@@ -333,7 +333,7 @@ private slots:
         const QImage wall = renderer->renderWallpaper(WallpaperFactory(wallOnly).job(QSize(192, 108), {}, nullptr));
         for (const QPoint pt : {QPoint(10, 10), QPoint(150, 30), QPoint(96, 90)}) {
             const QRgb w = wall.pixel(pt);
-            QVERIFY2(std::abs(qRed(w) - qGreen(w)) <= 2 && std::abs(qGreen(w) - qBlue(w)) <= 2, "fond noir et blanc");
+            QVERIFY2(std::abs(qRed(w) - qGreen(w)) <= 2 && std::abs(qGreen(w) - qBlue(w)) <= 2, "black and white background");
         }
         QVERIFY(!filterActive(wallOnly.params, FilterTarget::Icons));
         // Filtre sur les deux : le verre lit un fond non filtré (pas de double filtre).

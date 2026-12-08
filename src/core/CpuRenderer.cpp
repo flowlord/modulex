@@ -126,7 +126,7 @@ public:
 
     RendererInfo info() const override
     {
-        return {QStringLiteral("CPU de référence (%1 threads)").arg(m_pool.maxThreadCount()), false, true};
+        return {QStringLiteral("Reference CPU (%1 threads)").arg(m_pool.maxThreadCount()), false, true};
     }
 
     std::vector<QImage> renderIcons(const std::vector<IconJob> &jobs, QString *error) override

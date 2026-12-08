@@ -77,13 +77,13 @@ ThemeStage ThemeEngine::stage(const Recipe &recipe)
 {
     const WallpaperFactory wf(recipe);
     const bool image = wf.sourceMode() == QLatin1String("image");
-    const QByteArray wallKey = sha1(groupJson(recipe.params, {QStringLiteral("Fond d'écran"), QStringLiteral("Filtres")}) + '|'
+    const QByteArray wallKey = sha1(groupJson(recipe.params, {QStringLiteral("Wallpaper"), QStringLiteral("Filters")}) + '|'
                                     + recipe.params.choice(QStringLiteral("polarity")).toUtf8() + '|'
                                     + (image ? fileStamp(recipe.wallpaperFile) : QByteArray()));
     QByteArray pins;
     for (const auto &[t, c] : recipe.pins)
         pins += QByteArray(tokenKey(t)) + '=' + color::toHex(c).toUtf8() + ';';
-    const QByteArray key = sha1(wallKey + groupJson(recipe.params, {QStringLiteral("Couleurs")}) + pins);
+    const QByteArray key = sha1(wallKey + groupJson(recipe.params, {QStringLiteral("Colors")}) + pins);
     const auto it = m_stages.constFind(key);
     if (it != m_stages.constEnd())
         return *it;
@@ -158,8 +158,8 @@ std::map<QString, QImage> ThemeEngine::icons(const Recipe &recipe, const ThemeSt
 {
     std::map<QString, QImage> out;
     IconFactory factory(recipe, stage.palette, &stage.analysis, &stage.backdrop);
-    const QByteArray common = sha1(groupJson(recipe.params, {QStringLiteral("Forme"), QStringLiteral("Matière"), QStringLiteral("Lumière"),
-                                                              QStringLiteral("Pictogramme"), QStringLiteral("Ombre")})
+    const QByteArray common = sha1(groupJson(recipe.params, {QStringLiteral("Shape"), QStringLiteral("Material"), QStringLiteral("Light"),
+                                                              QStringLiteral("Pictogram"), QStringLiteral("Shadow")})
                                    + stage.wallpaperKey);
     std::vector<IconJob> jobs;
     std::vector<QString> jobSlots;

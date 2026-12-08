@@ -58,7 +58,7 @@ struct Solver {
             return;
         if (!adjusted.count(t))
             adjusted[t] = s.pinned.at(t);
-        notes << QStringLiteral("Couleur épinglée « %1 » corrigée pour rester lisible : %2 → %3")
+        notes << QStringLiteral("Pinned color '%1' corrected to stay readable: %2 → %3")
                      .arg(tokenLabel(t), color::toHex(s.pinned.at(t)), color::toHex(p[t]));
     }
 
@@ -127,7 +127,7 @@ struct Solver {
         }
         if (!wp || !wp->valid) {
             light = false;
-            notes << QStringLiteral("Aucun fond analysé : thème sombre par défaut.");
+            notes << QStringLiteral("No background analyzed: dark theme by default.");
             return;
         }
         // Le texte le plus lisible sur la zone des entrées décide de la polarité.
@@ -138,8 +138,8 @@ struct Solver {
         probe[Token::TextPrimary] = lch(0.22f, 0.03f, hueA);
         const float onDark = evaluateRule(*items, probe, wp, scrim, s.level).measured;
         light = onDark > onWhite;
-        notes << (light ? QStringLiteral("Fond clair détecté : textes foncés, thème clair (fond affiché en « Fit »).")
-                        : QStringLiteral("Fond sombre détecté : textes clairs, thème sombre (fond affiché en « Crop »)."));
+        notes << (light ? QStringLiteral("Light background detected: dark text, light theme (background shown as 'Fit').")
+                        : QStringLiteral("Dark background detected: light text, dark theme (background shown as 'Crop')."));
     }
 
     void decideAccentHue()
@@ -149,18 +149,18 @@ struct Solver {
             const OkLch c = color::toOkLch(*s.seedAccent);
             hueA = c.h;
             chromaA = std::max(c.C, 0.04f);
-            notes << QStringLiteral("Accent imposé : %1.").arg(color::toHex(*s.seedAccent));
+            notes << QStringLiteral("Forced accent: %1.").arg(color::toHex(*s.seedAccent));
         } else if (wallHue >= 0.0f) {
             hueA = harmonyHue(wallHue, s.harmony);
             chromaA = 0.08f + 0.14f * std::clamp(s.vividness, 0.0f, 1.0f);
-            notes << QStringLiteral("Teinte dominante du fond %1° → accent %2 à %3°.")
+            notes << QStringLiteral("Dominant background hue %1° → accent %2 at %3°.")
                          .arg(int(std::lround(wallHue)))
                          .arg(harmonyLabel(s.harmony).toLower())
                          .arg(int(std::lround(hueA)));
         } else {
             hueA = kOsaiBlueHue;
             chromaA = 0.08f + 0.14f * std::clamp(s.vividness, 0.0f, 1.0f);
-            notes << QStringLiteral("Fond neutre : accent dans le bleu d'OSAI.");
+            notes << QStringLiteral("Neutral background: accent in OSAI blue.");
         }
         chromaN = std::clamp(chromaA * 0.22f, 0.008f, 0.035f);
         // Les neutres prennent la teinte du fond (harmonie), l'accent s'y oppose.
@@ -230,8 +230,8 @@ struct Solver {
         }
         // … sinon plaque de verre sombre teinté : elle protège le texte du fond.
         fixPlateAlpha(lch(0.24f, chromaN * 2.0f, h, 0.45f));
-        notes << QStringLiteral("Plaque de sélection en verre sombre : le fond derrière la sélection est trop clair "
-                                "pour un simple voile.");
+        notes << QStringLiteral("Selection plate in dark glass: the background behind the selection is too light "
+                                "for a simple scrim.");
     }
 
     void fixPlateAlpha(const Rgba &start)
@@ -282,7 +282,7 @@ struct Solver {
                 return;
             }
         }
-        notes << QStringLiteral("L'icône Agent (couleur d'accent) reste peu contrastée sur la rangée des catégories.");
+        notes << QStringLiteral("The Agent icon (accent color) remains low-contrast on the category row.");
     }
 
     void run()
@@ -307,12 +307,12 @@ struct Solver {
             const bool ok = solveScrim(&ScrimSpec::amount, {"xmb-items", "cat-label"}, s.scrimMax);
             const bool ok2 = solveScrim(&ScrimSpec::statusAmount, {"clock"}, s.scrimMax);
             if (scrim.amount > 0.0f)
-                notes << QStringLiteral("Voile de lisibilité de %1 % ajouté sous le XMB (fond trop chargé pour le texte seul).")
+                notes << QStringLiteral("Readability scrim of %1 % added under the XMB (background too busy for the text alone).")
                              .arg(int(std::lround(scrim.amount * 100)));
             if (scrim.statusAmount > 0.0f)
-                notes << QStringLiteral("Voile de %1 % sous la barre d'état.").arg(int(std::lround(scrim.statusAmount * 100)));
+                notes << QStringLiteral("Scrim of %1 % under the status bar.").arg(int(std::lround(scrim.statusAmount * 100)));
             if (!ok || !ok2)
-                notes << QStringLiteral("Lisibilité limitée même avec le voile maximal : choisir un fond plus calme.");
+                notes << QStringLiteral("Readability remains limited even with the maximum scrim: choose a calmer background.");
         }
 
         // 2. Plaque de sélection, textes secondaires et discrets.
@@ -349,10 +349,10 @@ float harmonyHue(float baseHue, Harmony h)
 QString harmonyLabel(Harmony h)
 {
     switch (h) {
-    case Harmony::Opposite: return QStringLiteral("Opposée");
-    case Harmony::Split: return QStringLiteral("Complémentaire divisée");
+    case Harmony::Opposite: return QStringLiteral("Opposite");
+    case Harmony::Split: return QStringLiteral("Split complementary");
     case Harmony::Triadic: return QStringLiteral("Triadique");
-    case Harmony::Analogous: return QStringLiteral("Analogue");
+    case Harmony::Analogous: return QStringLiteral("Analogous");
     case Harmony::Monochrome: return QStringLiteral("Monochrome");
     }
     return {};
@@ -383,10 +383,10 @@ SolvedPalette solvePalette(const PaletteSettings &settings, const WallpaperAnaly
     out.adjustedPins = solver.adjusted;
     const int failures = out.report.failures();
     if (failures == 0)
-        out.notes << QStringLiteral("Toutes les règles de lisibilité sont respectées (%1).")
+        out.notes << QStringLiteral("All readability rules are met (%1).")
                          .arg(settings.level == ContrastLevel::AAA ? QStringLiteral("WCAG AAA") : QStringLiteral("WCAG AA"));
     else
-        out.notes << QStringLiteral("%1 règle(s) de lisibilité non respectée(s) : voir le tableau de contraste.").arg(failures);
+        out.notes << QStringLiteral("%1 readability rule(s) not met: see the contrast table.").arg(failures);
     return out;
 }
 

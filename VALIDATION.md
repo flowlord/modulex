@@ -1,199 +1,165 @@
-# Validation LIGT 2.1.0 (22 novembre 2026)
+# Validation of LIGT 2.1.0 (22 November 2026)
 
-Contre le **code source d’OSAI 22.0.0** fourni (`osai-main`) : `ThemeManager.cpp`
-et `Main.qml` relus ligne à ligne et comparés au kit précédent (OSAI-22 en
-21.0.0). Changements qui touchent les Them : `shell_major` 22 et cible `osai`
-acceptés (format 2 de 15 à 22, version future refusée), `SM21` partage l’image
-intégrée de `SM14`, icône `system` intégrée remplacée par l’image de secours.
-Le QML du XMB (`XmbBar`, `XmbItem`, `Theme`) n’a changé que dans ses
-commentaires : l’aperçu reste exact. Seuls 21 sous-menus `SMn` sont encore
-demandés par l’interface (`iconsByAction`).
+Against the **OSAI 22.0.0 source code** supplied (`osai-main`): `ThemeManager.cpp` and `Main.qml`
+read line by line and compared with the previous kit (OSAI-22 at 21.0.0). Changes affecting themes:
+`shell_major` 22 and target `osai` accepted (format 2 from 15 to 22, future version refused),
+`SM21` shares the built-in image of `SM14`, the built-in `system` icon replaced by the fallback
+image. The XMB QML (`XmbBar`, `XmbItem`, `Theme`) only changed in its comments: the preview remains
+exact. Only 21 `SMn` submenus are still requested by the interface (`iconsByAction`).
 
-Environnement : Ubuntu 24.04, GCC 13.3, Qt 6.4.2, rendu CPU de référence.
+Environment: Ubuntu 24.04, GCC 13.3, Qt 6.4.2, reference CPU rendering.
 
-- **`tst_osai_acceptance` avec le `ThemeManager` d’OSAI 22.0.0** (compilé tel
-  quel, `OSAI_VERSION` lue dans son `CMakeLists.txt`) : 8 cas réussis. Cinq Them
-  LIGT (`shell_major` 22, cible `osai`) s’installent, s’activent, exposent
-  exactement les 12 couleurs et servent leurs **42 icônes** depuis le paquet ;
-  un Them en mode « compatible OSAI 21 et 22 » s’installe en V21.
-- `tst_package` : 37 cas réussis, dont : versions 15 à 22 acceptées et 23
-  refusée ; cibles `osai`, `osai-shell`, `osai-desktop` acceptées, autre cible
-  refusée ; anciens noms signalés ; export sans aucun ancien nom (chaque
-  fichier de `icons/` est lu par OSAI 22, 21 `SMn`, aucun `onAccent`) ; import
-  d’un Them ancien nettoyé (`SM1`, `SM14` non repris) ; manifeste compatible 21 ;
-  **filtres classiques** (chaque filtre change l’icône sans toucher à sa
-  silhouette, noir et blanc neutre, pixel art par blocs, fond filtré seul, fond
-  non filtré derrière le verre quand le filtre vise aussi les icônes).
-- `tst_core` : 18 cas réussis, dont le **tirage aléatoire** (reproductible, dans
-  les bornes, 5 matières et au moins 6 filtres sur 300 tirages, ≈ 60 % sans
-  filtre, lumière venue du haut, styles de pictogramme lisibles, couleurs, fond
-  et export conservés) et la **réinitialisation** (par groupe, par réglage,
-  valeur égale au défaut).
-- Shaders HLSL modifiés (filtres) : `hlsl_cs_icon`, `hlsl_cs_wall`,
-  `hlsl_cs_blur` compilent (glslang) ; moteur Direct3D 11 et test de parité
-  (étendu à 5 icônes filtrées et 2 fonds filtrés) compilés pour Windows x64 par
-  mingw-w64 avec `-Werror`.
-- Les 5 projets de `presets/` donnent des Them conformes (0 avertissement),
-  `shell_major` 22, cible `osai`, 21 `SMn`, 12 couleurs, aucun ancien nom. Un
-  ancien Them du dépôt `osai-them` (`astro_calypso`, V20) est accepté par
-  compatibilité et ses fichiers `SM1`, `SM17`, `SM26`–`SM28` sont signalés.
-- **AddressSanitizer + UndefinedBehaviorSanitizer** : `tst_core`, `tst_package`
-  et le test de fumée de l’application (onglets, boutons ↺, barre Aléatoire)
-  sans aucune erreur.
-- Rendu visuel contrôlé : les 11 filtres sur un Them en verre liquide (fond et
-  icônes), pixel art et duotone sur des icônes métal, six tirages aléatoires.
-- Module CMake `LigtQt.cmake` vérifié en mode script (kit trouvé par `QTDIR`,
-  tri naturel des versions 6.12 > 6.9 > 6.8, message d’erreur MinGW/absent) ;
-  le déploiement `windeployqt` après construction est vérifié par la CI Windows.
+- **`tst_osai_acceptance` with the OSAI 22.0.0 `ThemeManager`** (compiled as is, `OSAI_VERSION` read
+  from its `CMakeLists.txt`): 8 cases passed. Five LIGT themes (`shell_major` 22, target `osai`) are
+  installed, activated, expose exactly the 12 colors, and serve their **42 icons** from the package;
+  a theme in "compatible with OSAI 21 and 22" mode installs in V21.
+- `tst_package`: 37 cases passed, including: versions 15 to 22 accepted and 23 refused; targets
+  `osai`, `osai-shell`, `osai-desktop` accepted, any other target refused; legacy names reported;
+  export without any legacy name (every file in `icons/` is read by OSAI 22, 21 `SMn`, no `onAccent`);
+  old imported theme cleaned up (`SM1`, `SM14` not kept); 21-compatible manifest; **classic filters**
+  (each filter changes the icon without touching its silhouette, neutral black & white, pixel art by
+  blocks, wallpaper filtered alone, unfiltered wallpaper behind the glass when the filter also targets
+  the icons).
+- `tst_core`: 18 cases passed, including **random draws** (reproducible, within bounds, 5 materials and
+  at least 6 filters over 300 draws, ≈ 60 % without filter, light from above, readable pictogram styles,
+  colors, wallpaper and export preserved) and **reset** (per group, per setting, value equal to the
+  default).
+- Modified HLSL shaders (filters): `hlsl_cs_icon`, `hlsl_cs_wall`, `hlsl_cs_blur` compile (glslang);
+  Direct3D 11 engine and parity test (extended to 5 filtered icons and 2 filtered wallpapers) compiled
+  for Windows x64 by mingw-w64 with `-Werror`.
+- The 5 projects in `presets/` produce conforming themes (0 warnings), `shell_major` 22, target `osai`,
+  21 `SMn`, 12 colors, no legacy name. An old theme from the `osai-them` repository (`astro_calypso`,
+  V20) is accepted for compatibility, and its `SM1`, `SM17`, `SM26`–`SM28` files are reported.
+- **AddressSanitizer + UndefinedBehaviorSanitizer**: `tst_core`, `tst_package` and the application
+  smoke test (tabs, ↺ buttons, Random bar) without any error.
+- Visual check: the 11 filters on a liquid-glass theme (wallpaper and icons), pixel art and duotone on
+  metal icons, six random draws.
+- CMake module `LigtQt.cmake` verified in script mode (kit found by `QTDIR`, natural sorting of versions
+  6.12 > 6.9 > 6.8, MinGW/missing error message); the `windeployqt` deployment after the build is verified
+  by the Windows CI.
 
 ### Windows (GitHub Actions, windows-2022, MSVC, Qt 6.8.3)
 
-Exécution n° 7 (`357e372`) : https://github.com/flowlord/modulex/actions/runs/45045993465
+Run no. 7 (`357e372`): https://github.com/flowlord/modulex/actions/runs/45045993465
 
-- Configuration avec `LigtQt.cmake`, construction MSVC, `tst_core`,
-  `tst_package` et `tst_d3d11_parity_warp` : réussite.
-- **Parité Direct3D 11 (WARP) / CPU avec les filtres** : 10 icônes (5 matières,
-  duotone, postérisation, pixel art, négatif, vintage) et 3 fonds (sans filtre,
-  sépia, pixel art), écart maximal 1/255.
-- Them d'exemple `metal-studio` : `shell_major` 22, cible `osai`, **45 fichiers**
-  (51 avant : les anciens `SMn` ont disparu), conforme, 0 avertissement.
-- Paquet `LIGT-2.1.0-windows-x64.zip` (37,1 Mo) autonome : réussite.
+- CMake configuration with `LigtQt.cmake`, MSVC build, `tst_core`, `tst_package` and
+  `tst_d3d11_parity_warp`: passed.
+- **Direct3D 11 (WARP) / CPU parity with filters**: 10 icons (5 materials, duotone, posterize, pixel art,
+  negative, vintage) and 3 wallpapers (no filter, sepia, pixel art), maximum difference 1/255.
+- Example theme `metal-studio`: `shell_major` 22, target `osai`, **45 files** (51 before: the old `SMn`
+  files are gone), conforming, 0 warnings.
+- Standalone `LIGT-2.1.0-windows-x64.zip` package (37.1 MB): passed.
 
-Exécution n° 8 (`80c56e9`) : https://github.com/flowlord/modulex/actions/runs/45046776264
+Run no. 8 (`80c56e9`): https://github.com/flowlord/modulex/actions/runs/45046776264
 
-- **0 avertissement MSVC** (noms masqués corrigés).
-- **`LIGT.exe` lancé depuis `build/windows-release/bin` sans Qt dans le
-  `PATH`** : DLL et plugins copiés par `windeployqt` après la construction
-  présents, test de fumée réussi — le cas du double-clic.
-- L'envoi des artefacts reste bloqué par le quota de stockage du compte
-  GitHub (sans effet sur la construction).
+- **0 MSVC warnings** (shadowed names fixed).
+- **`LIGT.exe` launched from `build/windows-release/bin` without Qt in the `PATH`**: DLLs and plugins
+  copied by `windeployqt` after the build are present, smoke test passed — the double-click case.
+- Uploading the artifacts remains blocked by the GitHub account's storage quota (no effect on the build).
 
-Non vérifié : Qt 6.12 (la CI utilise Qt 6.8.3 LTS), carte graphique réelle,
-affichage dans une vraie session OSAI.
+Not verified: Qt 6.12 (the CI uses Qt 6.8.3 LTS), a real graphics card, display in a real OSAI session.
 
-# Validation LIGT 2.0.0 (20 novembre 2026)
+# Validation of LIGT 2.0.0 (20 November 2026)
 
-## Exécuté
+## Executed
 
-Environnement : Ubuntu 24.04, GCC 13.3, Qt 6.4.2, construction de développement
-hors Windows (`LIGT_DEV_ALLOW_NON_WINDOWS`, rendu CPU de référence), 4 cœurs.
+Environment: Ubuntu 24.04, GCC 13.3, Qt 6.4.2, development build outside Windows
+(`LIGT_DEV_ALLOW_NON_WINDOWS`, reference CPU rendering), 4 cores.
 
-- Construction complète (cœur, CLI, application, tests) en Debug et Release :
-  aucun avertissement avec `-Wall -Wextra -Wpedantic`.
-- `tst_core` : 17 cas réussis — police d’OSAI intégrée (Ubuntu enregistrée,
-  faces vérifiées Regular / Medium / Bold, chasses croissantes), sRGB, OKLab
-  et gamut, contraste WCAG (#777 sur
-  blanc = 4,48:1), format Qt `#AARRGGBB`, règle `readablePlate` de Theme.qml,
-  solveur sur fonds sombre, clair, rayé (voile automatique obligatoire) et
-  coloré (accent opposé à plus de 150°), niveau AAA, couleurs épinglées
-  corrigées ou conservées, réglages et projets JSON, règles d’identifiant.
-- `tst_package` : 29 cas réussis — Deflate (vecteurs zlib dynamiques, fixes,
-  stockés, mixtes ; refus d’une taille dépassée), CRC-32, refus par `ZipWriter`
-  de ce qu’OSAI refuse, archive minimale et archive « Compresser » acceptées,
-  `shell_major` 15/19/21 acceptés et 22 refusé, icône `system` obligatoire, les
-  7 archives malveillantes du test d’OSAI (traversée, lien, manifeste en double,
-  taille annoncée, joker, chemin absolu, antislash) plus identifiant réservé et
-  manifeste mal placé refusés, cinq matières rendues (déterminisme, coins
-  transparents, encre ≥ 3:1), quatre générateurs de fond, export complet validé
-  et **reproductible** (même SHA-256), réimport du projet joint, import d’un Them
-  quelconque.
-- `tst_osai_acceptance` : 7 cas réussis — le **vrai** `ThemeManager.cpp` et
-  `CommandRunner.cpp` du kit OSAI-22 fourni sont compilés tels quels ; cinq Them
-  LIGT (verre liquide, métal, givré clair, transparent, plat clair) sont
-  installés, activés, exposent exactement les 12 couleurs produites, servent les
-  47 icônes depuis le paquet, le fond et l’aperçu de galerie.
-- `hlsl_cs_icon`, `hlsl_cs_wall`, `hlsl_cs_blur` : les shaders compilent avec
-  le frontal HLSL de glslang 15.1.
-- Les 5 projets de `presets/` produisent des Them conformes (0 avertissement),
-  2,6 à 5,2 Mo ; `unzip -t` et `zipfile` (Python) relisent les archives sans
-  erreur.
-- Moteur Direct3D 11 (`D3D11Engine.cpp`) et test de parité GPU/CPU compilés pour
-  Windows x64 par mingw-w64 (GCC 13, `-Wall -Wextra -Werror`).
-- Application : test de fumée hors écran (`--smoke-test`) réussi, avec et sans
-  projet ouvert ; aperçu rendu, palette, contrastes et icônes affichés.
-- **AddressSanitizer + UndefinedBehaviorSanitizer** : `tst_core`,
-  `tst_package` et `tst_osai_acceptance` réussissent sans aucune erreur
-  (shading compilé en C++, Deflate, ZIP, export complet, acceptation OSAI) ;
-  construction d’un Them en pleine définition (`metal-bouton-or`, 47 icônes
-  512/256 px) et test de fumée de l’application instrumentés : aucune erreur.
-- Réimport d’un Them exporté : identité et réglages identiques au projet.
-- Rendu CPU de référence (3 threads, ce conteneur) : un Them complet (fond
-  1920 × 1080, 47 icônes 512/256 px, aperçu, validation) en 14 s environ.
+- Full build (core, CLI, application, tests) in Debug and Release: no warning with
+  `-Wall -Wextra -Wpedantic`.
+- `tst_core`: 17 cases passed — OSAI font embedded (Ubuntu registered, Regular / Medium / Bold faces
+  verified, increasing advances), sRGB, OKLab and gamut, WCAG contrast (#777 on white = 4.48:1), Qt
+  `#AARRGGBB` format, `readablePlate` rule of Theme.qml, solver on dark, light, striped (automatic scrim
+  required) and colored backgrounds (opposite accent at more than 150°), AAA level, pinned colors
+  corrected or kept, settings and JSON projects, identifier rules.
+- `tst_package`: 29 cases passed — Deflate (dynamic, fixed, stored and mixed zlib vectors; refusal of an
+  exceeded size), CRC-32, `ZipWriter` refuses what OSAI refuses, minimal archive and "Compress" archive
+  accepted, `shell_major` 15/19/21 accepted and 22 refused, mandatory `system` icon, the 7 malicious
+  archives of OSAI's test (traversal, link, duplicate manifest, announced size, wildcard, absolute path,
+  backslash), plus reserved identifier and misplaced manifest refused, five materials rendered
+  (determinism, transparent corners, ink ≥ 3:1), four wallpaper generators, complete export validated and
+  **reproducible** (same SHA-256), re-import of the embedded project, import of any theme.
+- `tst_osai_acceptance`: 7 cases passed — the **real** `ThemeManager.cpp` and `CommandRunner.cpp` of the
+  supplied OSAI-22 kit are compiled as they are; five LIGT themes (liquid glass, metal, light frosted,
+  transparent, light flat) are installed, activated, expose exactly the 12 colors produced, serve the
+  47 icons from the package, the wallpaper and the gallery preview.
+- `hlsl_cs_icon`, `hlsl_cs_wall`, `hlsl_cs_blur`: the shaders compile with the glslang 15.1 HLSL front end.
+- The 5 projects in `presets/` produce conforming themes (0 warnings), 2.6 to 5.2 MB; `unzip -t` and
+  Python's `zipfile` read the archives without error.
+- Direct3D 11 engine (`D3D11Engine.cpp`) and GPU/CPU parity test compiled for Windows x64 by mingw-w64
+  (GCC 13, `-Wall -Wextra -Werror`).
+- Application: off-screen smoke test (`--smoke-test`) passed, with and without an open project; preview
+  rendered, palette, contrasts and icons displayed.
+- **AddressSanitizer + UndefinedBehaviorSanitizer**: `tst_core`, `tst_package` and `tst_osai_acceptance`
+  pass without any error (shading compiled as C++, Deflate, ZIP, complete export, OSAI acceptance);
+  building a full theme (`metal-bouton-or`, 47 icons at 512/256 px) and the application smoke test,
+  instrumented: no error.
+- Re-import of an exported theme: identity and settings identical to the project.
+- Reference CPU rendering (3 threads, this container): a complete theme (1920 × 1080 wallpaper, 47 icons
+  at 512/256 px, preview, validation) in about 14 s.
 
 ## Windows (GitHub Actions, windows-2022)
 
-Exécution n° 1 (`c43275f`) : https://github.com/flowlord/modulex/actions/runs/44704775108
+Run no. 1 (`c43275f`): https://github.com/flowlord/modulex/actions/runs/44704775108
 
-- Configuration CMake et **construction complète avec MSVC 19.44 (VS 2022) et
-  Qt 6.8.3** : réussite (application, CLI, moteur Direct3D 11, tests).
-- `tst_core` et `tst_package` : réussite sous Windows.
-- **`tst_d3d11_parity_warp` : réussite.** Le moteur Direct3D 11 s’exécute
-  (WARP) : flou séparable, icônes des cinq matières et fond « aurore » sont
-  identiques au C++ de référence à 3/255 près (au plus 0,1 % de valeurs hors
-  tolérance).
-- Le test de fumée de l’application avait échoué à cause du chemin de
-  l’exécutable dans le script PowerShell : les exécutables sont désormais
-  tous produits dans `<build>/bin`, quelle que soit la version de Qt.
+- CMake configuration and **full build with MSVC 19.44 (VS 2022) and Qt 6.8.3**: passed (application,
+  CLI, Direct3D 11 engine, tests).
+- `tst_core` and `tst_package`: passed on Windows.
+- **`tst_d3d11_parity_warp`: passed.** The Direct3D 11 engine runs (WARP): separable blur, icons of the
+  five materials and the "aurora" wallpaper are identical to the reference C++ within 3/255 (at most 0.1 %
+  of values outside tolerance).
+- The application smoke test had failed because of the path of the executable in the PowerShell script:
+  all executables are now written to `<build>/bin`, whatever the Qt version.
 
-Exécution n° 3 (`fc8b385`) : https://github.com/flowlord/modulex/actions/runs/44706463283
+Run no. 3 (`fc8b385`): https://github.com/flowlord/modulex/actions/runs/44706463283
 
-- Construction MSVC, `ctest` (dont `tst_d3d11_parity_warp`) et détail de la
-  parité Direct3D 11 (WARP) : réussite.
-- **Test de fumée de l’application (WARP) : réussite** ; captures de la
-  fenêtre et des onglets produites.
-- **Them d’exemple construit sous Windows** par `ligt-cli` avec Direct3D 11
-  (WARP, shaders précompilés par `fxc`) : `metal-studio.them`, 51 fichiers,
-  5 165 344 octets, construit en 5,46 s, **conforme OSAI 22, 0 avertissement**,
-  revalidé par `ligt-cli validate`.
-- Paquet `windeployqt` (LIGT.exe et ligt-cli.exe) et archive `.zip` + `.sha256`
-  produits.
-- Seul l’envoi des artefacts a échoué : quota de stockage des artefacts du
-  compte GitHub atteint (indépendant du code). L’envoi n’invalide plus la
-  construction ; les artefacts sont conservés 7 jours.
-- Constat : avec `QT_QPA_PLATFORM=offscreen`, Qt sous Windows cherche les
-  polices dans `<Qt>/lib/fonts` (vide) et l’aperçu n’avait pas de police. La
-  police d’OSAI est désormais intégrée (voir plus bas) et la CI lance
-  l’application et `ligt-cli` sur la plateforme Windows native.
+- MSVC build, `ctest` (including `tst_d3d11_parity_warp`) and details of the Direct3D 11 (WARP) parity:
+  passed.
+- **Application smoke test (WARP): passed**; captures of the window and the tabs produced.
+- **Example theme built on Windows** by `ligt-cli` with Direct3D 11 (WARP, shaders precompiled by `fxc`):
+  `metal-studio.them`, 51 files, 5,165,344 bytes, built in 5.46 s, **OSAI 22 conforming, 0 warnings**,
+  re-validated by `ligt-cli validate`.
+- `windeployqt` package (LIGT.exe and ligt-cli.exe) and `.zip` archive + `.sha256` produced.
+- Only the upload of the artifacts failed: the GitHub account's artifact storage quota was reached
+  (independent of the code). Uploading no longer invalidates the build; artifacts are kept for 7 days.
+- Finding: with `QT_QPA_PLATFORM=offscreen`, Qt on Windows looks for fonts in `<Qt>/lib/fonts` (empty)
+  and the preview had no font. The OSAI font is now embedded (see below) and the CI launches the
+  application and `ligt-cli` on the native Windows platform.
 
-Exécution n° 4 (`3613375`) : https://github.com/flowlord/modulex/actions/runs/44735091935
+Run no. 4 (`3613375`): https://github.com/flowlord/modulex/actions/runs/44735091935
 
-- Toutes les étapes réussissent : construction, tests, parité Direct3D 11,
-  **application lancée sur la plateforme Windows native** (test de fumée),
-  Them d’exemple conforme construit en 3,83 s (WARP).
-- Paquet allégé (ni compilateur DXC, ni Qt6Network et ses plugins réseau,
-  TLS et tactile) : 30 fichiers, 52,9 Mo, archive de 37,0 Mo.
-- **Paquet autonome** : le `ligt-cli.exe` du paquet, Qt de la CI retiré du
-  `PATH`, construit un Them conforme (`givre-clair`).
-- Quota d’artefacts toujours atteint : l’envoi échoue sans invalider la
-  construction.
-- Constat sous DirectWrite : `Regular / Bold / Bold`. Ubuntu-M.ttf porte les
-  noms hérités « Ubuntu Light / Bold » (couplage de styles GDI) en plus des
-  noms typographiques « Ubuntu / Medium » ; DirectWrite range la face sous
-  « Bold », où elle se confond avec Ubuntu-B.ttf, et le DemiBold d’OSAI était
-  dessiné en Bold. Corrigé : chaque graisse est désormais servie par une
-  configuration de police **vérifiée sur le fichier** (chasse des glyphes
-  comparée à celle lue directement dans le fichier par `QRawFont`), sans gras
-  synthétique ; à défaut de Medium, le DemiBold retombe proprement sur Bold.
+- All steps pass: build, tests, Direct3D 11 parity, **application launched on the native Windows platform**
+  (smoke test), example theme conforming, built in 3.83 s (WARP).
+- Slimmed package (no DXC compiler, no Qt6Network and its network, TLS and touch plugins): 30 files,
+  52.9 MB, archive of 37.0 MB.
+- **Standalone package**: the `ligt-cli.exe` of the package, with the CI's Qt removed from the `PATH`,
+  builds a conforming theme (`givre-clair`).
+- Artifact quota still reached: the upload fails without invalidating the build.
+- Finding under DirectWrite: `Regular / Bold / Bold`. Ubuntu-M.ttf carries the legacy names "Ubuntu Light /
+  Bold" (GDI style linking) in addition to the typographic names "Ubuntu / Medium"; DirectWrite files the
+  face under "Bold", where it is confused with Ubuntu-B.ttf, and OSAI's DemiBold was drawn as Bold.
+  Fixed: each weight is now served by a font configuration **verified against the file** (glyph advances
+  compared with those read directly from the file by `QRawFont`), without synthetic bold; if Medium is not
+  available, DemiBold falls back cleanly to Bold.
 
-Exécution n° 5 (`ade45c0`) : https://github.com/flowlord/modulex/actions/runs/44736822815
+Run no. 5 (`ade45c0`): https://github.com/flowlord/modulex/actions/runs/44736822815
 
-- Toutes les étapes réussissent.
-- **Sous DirectWrite (plateforme Windows native), `ligt-cli info` :
-  `Regular / Medium / Bold`** : le DemiBold d’OSAI est servi par Ubuntu-M,
-  vérifié sur le fichier ; même résultat pour le `ligt-cli.exe` du paquet
-  autonome. `tst_core` (FreeType, hors écran) vérifie les mêmes faces.
-- Them d’exemple conforme construit en 4,66 s (WARP).
+- All steps pass.
+- **Under DirectWrite (native Windows platform), `ligt-cli info`: `Regular / Medium / Bold`**: OSAI's
+  DemiBold is served by Ubuntu-M, verified on the file; same result for the `ligt-cli.exe` of the
+  standalone package. `tst_core` (FreeType, off-screen) checks the same faces.
+- Example theme conforming, built in 4.66 s (WARP).
 
-## Préparé mais non exécuté ici
+## Prepared but not executed here
 
-- Exécution sur une **carte graphique réelle** (seul WARP, le rasteriseur
-  logiciel de Windows, tourne sur les runners) et mesures de performance GPU.
-- Wine ne démarre pas dans le conteneur de développement : le chemin
-  Direct3D 11 n’y est que compilé (mingw-w64).
-- Installation sur une machine OSAI réelle et affichage dans une session OSAI
-  (l’acceptation a été vérifiée par le code du `ThemeManager`, pas par l’écran).
-- Police : Ubuntu 0.83 (fichiers d’origine du paquet `fonts-ubuntu`
-  0.83-6ubuntu1, signature de l’archive Ubuntu et SHA-256 vérifiés) est
-  intégrée ; ses faces sont vérifiées sous fontconfig, FreeType et DirectWrite.
-  Un aperçu n’a pas été comparé visuellement à une capture d’une vraie session
-  OSAI (dont la version installée de la police Ubuntu n’est pas connue).
+- Execution on a **real graphics card** (only WARP, Windows' software rasterizer, runs on the runners)
+  and GPU performance measurements.
+- Wine does not start in the development container: the Direct3D 11 path is only compiled there
+  (mingw-w64).
+- Installation on a real OSAI machine and display in an OSAI session (acceptance was verified through the
+  `ThemeManager` code, not on screen).
+- Font: Ubuntu 0.83 (original files of the `fonts-ubuntu` 0.83-6ubuntu1 package, Ubuntu archive signature
+  and SHA-256 verified) is embedded; its faces are verified under fontconfig, FreeType and DirectWrite.
+  A preview has not been compared visually with a capture of a real OSAI session (the version of the
+  Ubuntu font installed there is not known).
