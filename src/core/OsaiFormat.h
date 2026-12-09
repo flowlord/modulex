@@ -15,7 +15,7 @@ inline constexpr const char *kFormat = "osai-theme";
 inline constexpr int kFormatVersion = 2;
 // OSAI 22.0.0 : format 2 accepté de shell_major 15 à OSAI_VERSION_MAJOR (22),
 // format 1 avec 14 ; une version future est refusée.
-inline constexpr int kShellMajor = 22;
+inline constexpr int kShellMajor = 25;
 inline constexpr int kMinShellMajor = 15;
 // « osai » : nom de l'application depuis OSAI 22 ; « osai-shell » et
 // « osai-desktop » (anciens noms) restent acceptés.

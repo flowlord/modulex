@@ -95,9 +95,12 @@ private slots:
             QVERIFY2(url.isLocalFile(), qPrintable(slot.key));
             QFile icon(url.toLocalFile());
             QVERIFY2(icon.open(QIODevice::ReadOnly), qPrintable(slot.key));
-            QVERIFY(icon.read(8) == QByteArray("\x89PNG\r\n\x1a\n", 8));
+            const QByteArray header = icon.read(12);
+            QVERIFY(header.startsWith("RIFF") && header.mid(8) == "WEBP");
             ++served;
         }
+        QVERIFY(QUrl(manager.iconUrl(QStringLiteral("SM1"))).isLocalFile());
+        QVERIFY(QUrl(manager.iconUrl(QStringLiteral("logo"))).isLocalFile());
         QCOMPARE(served, 42); // 10 obligatoires + explorer + agent + 9 interface + 21 SMn affichés
 
         // La galerie expose l'aperçu extrait du paquet.

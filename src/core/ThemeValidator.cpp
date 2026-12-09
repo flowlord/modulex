@@ -270,7 +270,7 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
                   .arg(osai::kShellMajor).arg(osai::kMinShellMajor).arg(r.formatVersion).arg(r.shellMajor));
     else if (r.shellMajor != osai::kShellMajor)
         r.add(Severity::Info, QStringLiteral("manifest.legacy"),
-              QStringLiteral("Theme V%1, accepted by OSAI 22 for compatibility%2.")
+              QStringLiteral("Theme V%1, accepted by OSAI 25 for compatibility%2.")
                   .arg(r.shellMajor)
                   .arg(r.shellMajor == osai::kCompatShellMajor ? QStringLiteral(" (s'installe aussi sous OSAI 21)") : QString()));
 
@@ -353,6 +353,8 @@ ValidationReport validateThemeBytes(const QByteArray &bytes, const QString &file
             continue;
         }
         checkImage(name, true);
+        if (stem == QLatin1String("SM1") && r.shellMajor >= 25)
+            continue;
         if (osai::isObsoleteIconName(stem))
             r.add(Severity::Warning, QStringLiteral("icons.obsolete"),
                   QStringLiteral("%1: legacy name, never read by OSAI 22 (unneeded file, remove it).").arg(name));

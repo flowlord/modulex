@@ -5,7 +5,7 @@
 <h1 align="center">LIGT — OSAI Theme Generator</h1>
 
 <p align="center">
-  <b>Generate polished, accessible OSAI 22 themes in minutes:
+  <b>Generate polished, accessible OSAI 25 themes in minutes:
   wallpaper, automatic contrast-safe palette, glass and liquid-metal icons, fully validated <code>.them</code> packages.</b>
 </p>
 
@@ -14,7 +14,7 @@
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6">
   <img alt="Qt 6" src="https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white">
   <img alt="Direct3D 11" src="https://img.shields.io/badge/GPU-Direct3D%2011-5C2D91">
-  <img alt="OSAI 22" src="https://img.shields.io/badge/OSAI-22.0.0-1f6feb">
+  <img alt="OSAI 22" src="https://img.shields.io/badge/OSAI-25.0.0-1f6feb">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
 </p>
 
@@ -24,9 +24,9 @@
 
 **LIGT** (*Logiciel Interne Générateur de Thèmes OSAI*, "Internal Theme Generator
 for OSAI") is a Windows desktop app and command-line tool that builds ready-to-install
-**OSAI 22 themes**. Pick a wallpaper, let LIGT find readable colors, style the icons,
+**OSAI 25 themes**. Pick a wallpaper, let LIGT find readable colors, style the icons,
 preview the result on a faithful replica of the OSAI desktop, and export a theme that
-passes the official OSAI 22 validation rules.
+passes the OSAI theme validation rules.
 
 - 🎨 **Automatic contrast** — text colors are placed opposite the background, measured against WCAG 2.x (AA or AAA).
 - 🪟 **Modern materials** — liquid glass, frosted glass, transparent glass, flat gradients and a liquid-metal effect.
@@ -37,6 +37,17 @@ passes the official OSAI 22 validation rules.
 - 🤖 **Scriptable** — `ligt-cli` builds, validates and previews themes in batch and in CI.
 
 ---
+
+## OSAI 25 export
+
+New projects target OSAI 25. The desktop app and CLI embed the 49 original
+[OSAI25 image assets](https://github.com/flowlord/osai/tree/9a4e0298831df694d59a3c61f0136dea6de90679/images)
+and their checksum manifest in `images/` inside each new OSAI 25 package.
+The copies of explorer.webp, settings.webp and them.webp omit EXIF and XMP metadata. Their decoded pixels match the upstream images. CMake verifies the distributed files against their SHA-512 before building.
+OSAI loads the themed wallpaper from the manifest and the styled WebP icons
+from `icons/`. The profile-photo action and desktop logo use the official
+artwork when no project override is present. Select OSAI 22 or OSAI 21 in
+the export settings to generate the older PNG format.
 
 ## Table of contents
 

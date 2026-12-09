@@ -213,7 +213,7 @@ std::vector<ParamDesc> buildSchema()
 
     group = u("Export");
     choice("osai_version", "Target OSAI version",
-           {C("osai22", "OSAI 22 (shell_major 22, cible osai)"), C("osai21", "OSAI 21 et 22 (shell_major 21, cible osai-desktop)")}, 0,
+           {C("osai25", "OSAI 25 (WebP and official images)"), C("osai22", "OSAI 22 (shell_major 22, cible osai)"), C("osai21", "OSAI 21 et 22 (shell_major 21, cible osai-desktop)")}, 0,
            "", "OSAI 22 accepts both; OSAI 21 rejects shell_major 22 and the 'osai' target.");
     choice("export_bg_size", "Wallpaper resolution",
            {C("1920x1080", "1920 × 1080"), C("2560x1440", "2560 × 1440"), C("3840x2160", "3840 × 2160 (4K)")}, 0);
