@@ -168,7 +168,8 @@ private slots:
         QTest::newRow("v19") << 19 << true;
         QTest::newRow("v21") << 21 << true;
         QTest::newRow("v22") << 22 << true;
-        QTest::newRow("v23 (future version) rejected") << 23 << false;
+        QTest::newRow("v25") << 25 << true;
+        QTest::newRow("v26") << 26 << false;
         QTest::newRow("v14 en format 2") << 14 << false;
     }
     void versionRules()
@@ -371,18 +372,26 @@ private slots:
         QCOMPARE(v.formatVersion, osai::kFormatVersion);
         QCOMPARE(v.themeId, r.meta.id);
         for (const QString &req : osai::requiredIcons())
-            QVERIFY2(v.files.contains(QStringLiteral("icons/%1.png").arg(req)), qPrintable(req));
-        // Aucun ancien nom : seuls les SMn affichés par OSAI 22, aucun fichier ignoré.
-        for (const QString &f : v.files)
-            if (f.startsWith(QLatin1String("icons/")))
-                QVERIFY2(osai::readIconKeys().contains(QFileInfo(f).completeBaseName()), qPrintable(f));
+            QVERIFY(v.files.contains(QStringLiteral("icons/%1.webp").arg(req)));
         for (const int n : osai::usedSubmenus())
-            QVERIFY2(v.files.contains(QStringLiteral("icons/SM%1.png").arg(n)), qPrintable(QString::number(n)));
-        for (const char *old : {"SM1", "SM11", "SM14", "SM17", "SM26", "SM27", "SM28"})
-            QVERIFY2(!v.files.contains(QStringLiteral("icons/%1.png").arg(QLatin1String(old))), old);
-        for (const ValidationIssue &i : v.issues)
-            QVERIFY2(i.severity != Severity::Warning, qPrintable(i.message));
-        QVERIFY(v.files.contains(QStringLiteral("icons/agent.png")));
+            QVERIFY(v.files.contains(QStringLiteral("icons/SM%1.webp").arg(n)));
+        QVERIFY(v.files.contains(QStringLiteral("icons/SM1.webp")));
+        QVERIFY(v.files.contains(QStringLiteral("icons/agent.webp")));
+        QVERIFY(v.files.contains(QStringLiteral("icons/logo.webp")));
+        const QDir catalog(QStringLiteral(":/osai25"));
+        const QStringList images = catalog.entryList({QStringLiteral("*.webp"), QStringLiteral("*.png")}, QDir::Files);
+        QCOMPARE(images.size(), 49);
+        QFile package(path);
+        QVERIFY(package.open(QIODevice::ReadOnly));
+        ZipReader archive;
+        QVERIFY(archive.open(package.readAll()));
+        for (const QString &image : images) {
+            QFile source(catalog.filePath(image));
+            QVERIFY(source.open(QIODevice::ReadOnly));
+            auto entry = archive.find(QStringLiteral("images/") + image);
+            QVERIFY2(entry, qPrintable(image));
+            QCOMPARE(archive.read(*entry).value(), source.readAll());
+        }
         QVERIFY(v.files.contains(QStringLiteral("background/preview.jpg")));
         QCOMPARE(v.colors.size(), kTokenCount); // les 12 jetons lus par OSAI, sans alias
         for (auto it = v.colors.constBegin(); it != v.colors.constEnd(); ++it)
@@ -420,6 +429,8 @@ private slots:
         QVERIFY(r->glyphs.at(QStringLiteral("user")).passthrough);
         QVERIFY(QFileInfo::exists(r->wallpaperFile));
         QVERIFY(r->glyphs.count(QStringLiteral("SM2")));
+        QCOMPARE(r->glyphs.at(QStringLiteral("wifi")).file, QStringLiteral(":/osai25/wifi.webp"));
+        QCOMPARE(r->glyphs.at(QStringLiteral("SM8")).file, QStringLiteral(":/osai25/setting_notifications.webp"));
         QVERIFY(!r->glyphs.count(QStringLiteral("SM1")));
         QVERIFY(!r->glyphs.count(QStringLiteral("SM14")));
         QVERIFY2(warnings.join(QLatin1Char('\n')).contains(QStringLiteral("icons/SM1.png")), qPrintable(warnings.join(QLatin1Char('|'))));
@@ -432,7 +443,13 @@ private slots:
         Palette pal;
         QJsonObject m = QJsonDocument::fromJson(themeManifest(r, pal, QStringLiteral("background/background.jpg"),
                                                               QStringLiteral("background/preview.jpg"))).object();
+        QCOMPARE(m.value(QStringLiteral("shell_major")).toInt(), 25);
+        QCOMPARE(m.value(QStringLiteral("icon_extension")).toString(), QStringLiteral("webp"));
+        QVERIFY(r.params.set(QStringLiteral("osai_version"), QStringLiteral("osai22")));
+        m = QJsonDocument::fromJson(themeManifest(r, pal, QStringLiteral("background/background.jpg"),
+                                                  QStringLiteral("background/preview.jpg"))).object();
         QCOMPARE(m.value(QStringLiteral("shell_major")).toInt(), 22);
+        QCOMPARE(m.value(QStringLiteral("icon_extension")).toString(), QStringLiteral("png"));
         QCOMPARE(m.value(QStringLiteral("target")).toString(), QStringLiteral("osai"));
         QVERIFY(!m.value(QStringLiteral("colors")).toObject().contains(QStringLiteral("onAccent")));
         QVERIFY(r.params.set(QStringLiteral("osai_version"), QStringLiteral("osai21")));

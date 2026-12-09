@@ -48,7 +48,7 @@ jobs:
           $env:QT_PLUGIN_PATH = $null
           $env:QML2_IMPORT_PATH = $null
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not $_.StartsWith($env:QT_ROOT_DIR) }) -join ';'
-          foreach ($f in 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6Svg.dll', 'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
+          foreach ($f in 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6Svg.dll', 'platforms/qwindows.dll', 'imageformats/qjpeg.dll', 'imageformats/qwebp.dll') {
             if (-not (Test-Path "./build/windows-release/bin/$f")) { throw "$f missing from build/windows-release/bin (windeployqt)" }
           }
           # Application graphique : PowerShell n'attend pas sa fin sans Start-Process -Wait.
