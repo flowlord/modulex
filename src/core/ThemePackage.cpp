@@ -41,7 +41,10 @@ QByteArray encodeImage(const QImage &img, const char *format, int quality = -1)
     return bytes;
 }
 
-QString iconPath(const QString &slot) { return QStringLiteral("icons/%1.png").arg(slot); }
+bool targetsOsai25(const Recipe &recipe)
+{
+    return recipe.params.choice(QStringLiteral("osai_version")) == QLatin1String("osai25");
+}
 
 } // namespace
 
@@ -61,7 +64,7 @@ QByteArray themeManifest(const Recipe &recipe, const Palette &palette, const QSt
     QJsonObject m;
     m.insert(QStringLiteral("format"), QString::fromLatin1(osai::kFormat));
     m.insert(QStringLiteral("format_version"), osai::kFormatVersion);
-    m.insert(QStringLiteral("shell_major"), compat ? osai::kCompatShellMajor : osai::kShellMajor);
+    m.insert(QStringLiteral("shell_major"), compat ? osai::kCompatShellMajor : (targetsOsai25(recipe) ? osai::kShellMajor : 22));
     m.insert(QStringLiteral("target"), QString::fromLatin1(compat ? osai::kCompatTarget : osai::kTarget));
     m.insert(QStringLiteral("id"), recipe.meta.id.trimmed().toLower());
     m.insert(QStringLiteral("name"), recipe.meta.name.trimmed());
@@ -71,7 +74,7 @@ QByteArray themeManifest(const Recipe &recipe, const Palette &palette, const QSt
         m.insert(QStringLiteral("description"), recipe.meta.description.trimmed());
     m.insert(QStringLiteral("background"), background);
     m.insert(QStringLiteral("preview"), preview);
-    m.insert(QStringLiteral("icon_extension"), QStringLiteral("png"));
+    m.insert(QStringLiteral("icon_extension"), targetsOsai25(recipe) ? QStringLiteral("webp") : QStringLiteral("png"));
     m.insert(QStringLiteral("colors"), colors);
     m.insert(QStringLiteral("generator"), QStringLiteral("LIGT " LIGT_VERSION));
     return QJsonDocument(m).toJson(QJsonDocument::Indented);
@@ -138,8 +141,9 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
     std::vector<std::pair<QString, QImage>> list(icons.begin(), icons.end());
     QThreadPool pool;
     pool.setMaxThreadCount(std::max(1, QThread::idealThreadCount() - 1));
+    const bool modern = targetsOsai25(recipe);
     const QList<QByteArray> encoded = QtConcurrent::blockingMapped<QList<QByteArray>>(
-        &pool, list, [](const std::pair<QString, QImage> &e) { return encodeImage(e.second, "png"); });
+        &pool, list, [modern](const std::pair<QString, QImage> &e) { return encodeImage(e.second, modern ? "webp" : "png", modern ? 100 : -1); });
     for (const auto &[slot, plan] : plans) {
         const auto it = icons.find(slot);
         if (it != icons.end() && plan.glyphStyle != 0)
@@ -180,9 +184,37 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
         return fail(err);
     for (size_t i = 0; i < list.size() && i < size_t(encoded.size()); ++i) {
         if (encoded[qsizetype(i)].isEmpty())
-            return fail(QStringLiteral("Encodage PNG impossible : %1").arg(list[i].first));
-        if (!add(iconPath(list[i].first), encoded[qsizetype(i)]))
+            return fail(QStringLiteral("Cannot encode icon: %1").arg(list[i].first));
+        if (!add(QStringLiteral("icons/%1.%2").arg(list[i].first, modern ? QStringLiteral("webp") : QStringLiteral("png")), encoded[qsizetype(i)]))
             return fail(err);
+    }
+    if (modern) {
+        // Include the official artwork, including both logos and the
+        // stock wallpaper. The user's wallpaper and styled icons remain active.
+        const QDir catalog(QStringLiteral(":/osai25"));
+        const QStringList assets = catalog.entryList(QDir::Files, QDir::Name);
+        if (!assets.contains(QStringLiteral("manifest.json")))
+            return fail(QStringLiteral("The OSAI 25 image resources are unavailable."));
+        for (const QString &name : assets) {
+            QFile file(catalog.filePath(name));
+            if (!file.open(QIODevice::ReadOnly))
+                return fail(file.errorString());
+            const QByteArray bytes = file.readAll();
+            if (!add(QStringLiteral("images/") + name, bytes))
+                return fail(err);
+            // ThemeManager looks up logical keys in icons/, including SM1 and
+            // logo. Supply the official artwork when the project has no override.
+            QString key = QFileInfo(name).completeBaseName();
+            if (name == QLatin1String("osai_logo.webp"))
+                key = QStringLiteral("logo");
+            else if (name == QLatin1String("setting_account.webp") && recipe.params.flag(QStringLiteral("set_submenus")))
+                key = QStringLiteral("SM1");
+            else
+                continue;
+            if (name.endsWith(QLatin1String(".webp")) && !icons.count(key)
+                && !add(QStringLiteral("icons/%1.webp").arg(key), bytes))
+                return fail(err);
+        }
     }
     if (recipe.params.flag(QStringLiteral("include_recipe"))) {
         // Projet autonome : source du fond recadrée et fichiers importés joints.
@@ -226,14 +258,14 @@ BuildResult buildTheme(ThemeEngine &engine, const Recipe &recipeIn, const QStrin
         return fail(QStringLiteral("The package exceeds 100 MiB: reduce the wallpaper or icon resolution."));
 
     // 6. Validation selon OSAI 22, puis écriture atomique.
-    step(5, QStringLiteral("Validation OSAI 22"));
+    step(5, QStringLiteral("Validation OSAI"));
     res.validation = validateThemeBytes(archive, QFileInfo(outputPath).fileName());
     if (!res.validation.accepted()) {
         QStringList errors;
         for (const ValidationIssue &i : res.validation.issues)
             if (i.severity == Severity::Error)
                 errors << i.message;
-        return fail(QStringLiteral("Package rejected by OSAI 22 validation: %1").arg(errors.join(QStringLiteral(" ; "))));
+        return fail(QStringLiteral("Package rejected by OSAI validation: %1").arg(errors.join(QStringLiteral(" ; "))));
     }
     QDir().mkpath(QFileInfo(outputPath).absolutePath());
     QSaveFile out(outputPath);
@@ -260,7 +292,7 @@ std::optional<Recipe> importTheme(const QString &path, const QString &workDir, Q
     const QByteArray bytes = f.readAll();
     const ValidationReport report = validateThemeBytes(bytes, QFileInfo(path).fileName());
     if (!report.accepted() && warnings)
-        *warnings << QStringLiteral("This package would be rejected by OSAI 22: %1").arg(report.summary());
+        *warnings << QStringLiteral("This package would be rejected by OSAI: %1").arg(report.summary());
     ZipReader zip;
     QString err;
     if (!zip.open(bytes, &err))
@@ -335,7 +367,20 @@ std::optional<Recipe> importTheme(const QString &path, const QString &workDir, Q
     if (!obsolete.isEmpty() && warnings)
         *warnings << QStringLiteral("Anciens fichiers non repris (jamais lus par OSAI 22) : %1").arg(obsolete.join(QStringLiteral(", ")));
     for (const IconSlot &slot : iconSlots()) {
-        const QString local = extract(QStringLiteral("icons/%1.%2").arg(slot.key, ext));
+        QString local = extract(QStringLiteral("icons/%1.%2").arg(slot.key, ext));
+        if (local.isEmpty()) {
+            QString stem = slot.key;
+            if (slot.group == SlotGroup::Submenu) {
+                const int number = slot.key.mid(2).toInt();
+                const QString name = QString::fromLatin1(osai::submenuNames().at(size_t(number - 1)));
+                stem = name == QLatin1String("search") ? name : QStringLiteral("setting_") + name;
+            } else if (slot.group == SlotGroup::Logo) {
+                stem = QStringLiteral("osai_logo");
+            }
+            const QString official = QStringLiteral(":/osai25/%1.webp").arg(stem);
+            if (QFile::exists(official))
+                local = official;
+        }
         if (local.isEmpty())
             continue;
         if (slot.group == SlotGroup::Logo) {

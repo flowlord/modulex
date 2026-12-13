@@ -36,3 +36,20 @@ qt_add_resources(ligt_core ligt_fonts
         ${PROJECT_SOURCE_DIR}/resources/fonts/ubuntu/Ubuntu-M.ttf
         ${PROJECT_SOURCE_DIR}/resources/fonts/ubuntu/Ubuntu-B.ttf
 )
+
+# Pin the official kit in the executable so theme export also works offline.
+set(osai25_dir "${PROJECT_SOURCE_DIR}/resources/osai25")
+file(READ "${osai25_dir}/manifest.json" osai25_manifest)
+string(JSON asset_count LENGTH "${osai25_manifest}" sha512)
+math(EXPR last_asset "${asset_count} - 1")
+set(osai25_files "${osai25_dir}/manifest.json")
+foreach(index RANGE 0 ${last_asset})
+    string(JSON name MEMBER "${osai25_manifest}" sha512 ${index})
+    string(JSON expected GET "${osai25_manifest}" sha512 "${name}")
+    file(SHA512 "${osai25_dir}/${name}" actual)
+    if(NOT actual STREQUAL expected)
+        message(FATAL_ERROR "OSAI 25 image checksum mismatch: ${name}")
+    endif()
+    list(APPEND osai25_files "${osai25_dir}/${name}")
+endforeach()
+qt_add_resources(ligt_core osai25_images PREFIX /osai25 BASE "${osai25_dir}" FILES ${osai25_files})
